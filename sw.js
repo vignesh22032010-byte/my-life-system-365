@@ -1,4 +1,4 @@
-const CACHE_NAME="v25-secret-scroll-fix";
+const CACHE_NAME="v26-clean-zoom-tiers";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

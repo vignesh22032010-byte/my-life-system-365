@@ -1,4 +1,4 @@
-const CACHE_NAME="v31-install-tapclear";
+const CACHE_NAME="v32-secret-pin-hide";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

@@ -145,3 +145,12 @@ body.vault-open{overflow:hidden}
 .complete-day-button{position:fixed;z-index:19;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:34px;padding:0 17px;border:1px solid rgba(255,95,95,.48);border-radius:999px;color:#ffe4e4;background:rgba(72,12,18,.96);font:700 10px Manrope,sans-serif}.complete-day-button[hidden]{display:none!important}.task-row.is-locked{opacity:.58!important;cursor:not-allowed}
 .complete-confirm-overlay{position:fixed;z-index:185;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.88);backdrop-filter:blur(12px)}.complete-confirm-overlay[hidden]{display:none!important}.complete-confirm-card{width:min(100%,360px);padding:23px;border:1px solid #632020;border-radius:20px;color:#fff;background:linear-gradient(150deg,#1b0808,#080808)}.complete-confirm-actions{display:flex;gap:9px;margin-top:19px}.complete-confirm-actions button{flex:1;min-height:42px;border:1px solid #6d2929;border-radius:11px;color:#f8dddd;background:#170909;font-size:11px;font-weight:700}#complete-day-accept{color:#fff;background:#a52a2a}
 .keep-working-overlay,.day-video-overlay{z-index:190;background:#000!important}.video-play-fallback{position:absolute;z-index:3;left:50%;bottom:28px;transform:translateX(-50%);min-width:92px;min-height:42px;border:1px solid #aaa;border-radius:999px;color:#fff;background:#781010}.video-play-fallback[hidden]{display:none!important}
+
+
+.secret-video-list{display:grid;gap:10px;margin-top:18px}
+.secret-video-card{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center;padding:12px;border:1px solid #4b1b1b;border-radius:13px;background:#100707}
+.secret-video-card h3{margin:0;color:#ffe5e5;font-size:13px;font-weight:700}
+.secret-video-card button{min-width:64px;min-height:34px;border:1px solid #7b2929;border-radius:999px;color:#fff;background:#5b1111;font-size:11px;font-weight:700}
+.secret-video-card video{grid-column:1/-1;width:100%;max-height:340px;background:#000;border-radius:10px}
+.secret-video-card video:not([controls]){display:none}
+.complete-day-button:disabled{opacity:1;cursor:default;color:#ffe4e4;background:rgba(38,12,14,.96)}

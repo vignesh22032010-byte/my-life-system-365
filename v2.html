@@ -186,7 +186,20 @@
         <button class="primary-button" id="secret-pin-submit" type="button">Continue</button>
         <p class="secret-pin-feedback" id="secret-pin-feedback" aria-live="polite"></p>
       </div>
-      <div class="secret-gallery" id="secret-gallery" hidden><p class="eyebrow">PRIVATE AREA</p><img class="secret-paper-image" src="Meta_AI_935258575_1497387255055124_2375738759956113521_n_20261221_164727.webp" alt="Handwritten weekly exercise plan" loading="eager" decoding="async"></div>
+      <div class="secret-gallery" id="secret-gallery" hidden>
+        <p class="eyebrow">PRIVATE AREA</p>
+        <div class="secret-gallery-grid">
+          <img class="secret-paper-image" src="Meta_AI_935258575_1497387255055124_2375738759956113521_n_20261221_164727.webp" alt="Exercise plan one" loading="lazy" decoding="async">
+          <img class="secret-paper-image" src="Meta_AI_936119096_2661769967632474_8766290306574970517_n_20261221_164731.webp" alt="Exercise plan two" loading="lazy" decoding="async">
+          <img class="secret-paper-image" src="Meta_AI_938275945_2762609987507349_2907522618586205114_n_20261223_154703.webp" alt="Kill it before it kills you" loading="lazy" decoding="async">
+        </div>
+        <div class="secret-video-list" aria-label="Private videos">
+          <article class="secret-video-card"><h3>Keep Working</h3><button type="button" data-secret-play="keep">Play</button><video data-secret-video="keep" data-video-src="keep-working-discipline.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Devil Dialogue</h3><button type="button" data-secret-play="devil">Play</button><video data-secret-video="devil" data-video-src="devil-dialogue.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Award Chief Guest</h3><button type="button" data-secret-play="award">Play</button><video data-secret-video="award" data-video-src="award-chief-guest.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Spider-Man Never Give Up</h3><button type="button" data-secret-play="spiderman">Play</button><video data-secret-video="spiderman" data-video-src="spiderman-never-give-up.mp4" preload="none" playsinline></video></article>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -211,6 +224,6 @@
   <section class="poster-overlay" id="poster-screen" aria-label="Progress poster preview" hidden><div class="poster-panel"><button type="button" id="poster-close" aria-label="Close poster">×</button><canvas id="progress-poster" width="1080" height="1920"></canvas><div class="poster-actions"><button type="button" id="poster-download">Download poster</button><button type="button" id="poster-share">Share poster</button></div></div></section>
   <div class="image-viewer" id="image-viewer" aria-label="Expanded image view"><button type="button" aria-label="Close image">×</button><div class="viewer-content"></div></div>
   <div class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="v2.js?v=22" defer></script>
+  <script src="v2.js?v=24" defer></script>
 </body>
 </html>

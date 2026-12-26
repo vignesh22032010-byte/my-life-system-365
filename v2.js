@@ -280,7 +280,7 @@
     const awardNow = justCompleted && state.lastCelebratedDay !== todayKey();
     if (awardNow) state.lastCelebratedDay = todayKey();
     updateDashboard(); saveAppState();
-    if (awardNow) playDayVideo('award-chief-guest.mp4','tasks');
+    if (awardNow) playAwardOncePerDay('tasks');
   }
   function addWaterGlass(glass) {
     const glasses = $$('.water-glasses span'), index = glasses.indexOf(glass);
@@ -490,10 +490,43 @@
     const close=$('#secret-close'),key='my-life-secret-pin-v1',profile=$('.avatar-mark');
     if(!profile||!overlay||!panel||!gallery||!input||!submit)return;
     let opened=false,mode='create',clicks=0,firstTap=0,resetTimer=null;
+    const stopSecretVideos=()=>{
+      gallery.querySelectorAll('video[data-secret-video]').forEach(video=>{
+        try{video.pause();video.removeAttribute('src');video.load();}catch(_){}
+        video.controls=false;
+        const button=gallery.querySelector('[data-secret-play="'+video.dataset.secretVideo+'"]');
+        if(button){button.hidden=false;button.textContent='Play';}
+      });
+    };
+    const bindSecretVideos=()=>{
+      const videos=Array.from(gallery.querySelectorAll('video[data-secret-video]'));
+      videos.forEach(video=>{
+        if(video.dataset.bound==='1')return;
+        video.dataset.bound='1';
+        const id=video.dataset.secretVideo;
+        const button=gallery.querySelector('[data-secret-play="'+id+'"]');
+        if(!button)return;
+        video.preload='none';video.controls=false;video.autoplay=false;video.playsInline=true;
+        button.addEventListener('click',()=>{
+          videos.forEach(other=>{
+            if(other!==video){other.pause();other.controls=false;other.removeAttribute('src');other.load();
+              const otherButton=gallery.querySelector('[data-secret-play="'+other.dataset.secretVideo+'"]');
+              if(otherButton){otherButton.hidden=false;otherButton.textContent='Play';}
+            }
+          });
+          if(!video.getAttribute('src'))video.src=video.dataset.videoSrc;
+          video.preload='none';video.controls=true;button.hidden=true;video.load();
+          const attempt=video.play();
+          if(attempt&&attempt.catch)attempt.catch(()=>{button.hidden=false;button.textContent='Tap to play';});
+        });
+        video.addEventListener('ended',()=>{button.hidden=false;button.textContent='Play';});
+        video.addEventListener('error',()=>{button.hidden=false;button.textContent='Retry';feedback.textContent='This video is unavailable right now.';});
+      });
+    };
     const open=()=>{
       if(opened)return;opened=true;clicks=0;firstTap=0;clearTimeout(resetTimer);
       const hasPin=Boolean(localStorage.getItem(key));mode=hasPin?'verify':'create';
-      panel.hidden=false;gallery.hidden=true;input.value='';feedback.textContent='';
+      stopSecretVideos();panel.hidden=false;gallery.hidden=true;input.value='';feedback.textContent='';
       title.textContent=hasPin?'Enter PIN':'Create PIN';submit.textContent=hasPin?'Unlock':'Save PIN';
       setOverlay(overlay,true);input.focus();
     };
@@ -504,6 +537,7 @@
       if(clicks>=4){open();return;}
       clearTimeout(resetTimer);resetTimer=setTimeout(()=>{clicks=0;firstTap=0;},Math.max(0,2000-(now-firstTap)));
     });
+    bindSecretVideos();
     submit.addEventListener('click',()=>{
       const pin=input.value.trim();
       if(!/^\d{4,8}$/.test(pin)){feedback.textContent='Use 4–8 digits.';return;}
@@ -519,9 +553,10 @@
       else{feedback.textContent='Incorrect PIN.';input.value='';}
     });
     input.addEventListener('keydown',event=>{if(event.key==='Enter')submit.click();});
-    close?.addEventListener('click',()=>{opened=false;setOverlay(overlay,false);});
-    overlay.addEventListener('click',event=>{if(event.target===overlay){opened=false;setOverlay(overlay,false);}});
+    close?.addEventListener('click',()=>{stopSecretVideos();opened=false;setOverlay(overlay,false);});
+    overlay.addEventListener('click',event=>{if(event.target===overlay){stopSecretVideos();opened=false;setOverlay(overlay,false);}});
   }
+
   function initBoss(){
     const overlay=$('#boss-screen'),video=$('#boss-video'),source=video?$('source',video):null;
     const launch=$('#boss-launch'),skip=overlay?$('.overlay-skip',overlay):null,mute=overlay?$('.overlay-mute',overlay):null;
@@ -986,7 +1021,7 @@
     back.addEventListener('click',closeVault);
     document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!viewer.hidden)closeViewer();else if(!screen.hidden)closeVault();}});
   }
-  function playDayVideo(file,returnPage){
+  function playDayVideo(file,returnPage,onPlaying){
     const screen=$('#day-video-screen'),video=$('#day-complete-video'),skip=$('#day-video-skip'),play=$('#day-video-play');
     if(!screen||!video||!skip||!play){showPage(returnPage||'tasks');return;}
     let finished=false;
@@ -995,18 +1030,32 @@
       setOverlay(screen,false);screen.hidden=true;play.hidden=true;showPage(returnPage||'tasks');
     };
     skip.onclick=finish;video.onended=finish;video.onerror=()=>{play.hidden=false;};
+    if(onPlaying)video.addEventListener('playing',onPlaying,{once:true});
     play.onclick=()=>{play.hidden=true;const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});};
     document.addEventListener('keydown',function escapeVideo(event){if(event.key==='Escape'&&!screen.hidden){document.removeEventListener('keydown',escapeVideo);finish();}});
     video.pause();video.preload='none';video.src=file;screen.hidden=false;setOverlay(screen,true);play.hidden=true;video.load();
     const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});
   }
+  function playAwardOncePerDay(returnPage){
+    const key='mls-award-video-played-date-v1',today=todayKey();
+    try{if(localStorage.getItem(key)===today){showPage(returnPage||'tasks');return;} }catch(_){}
+    playDayVideo('award-chief-guest.mp4',returnPage,()=>{try{localStorage.setItem(key,today);}catch(_){}});
+  }
   function initCompleteDay(){
     const trigger=$('#complete-day-button'),modal=$('#complete-day-confirm'),pct=$('#complete-day-percentage'),cancel=$('#complete-day-cancel'),accept=$('#complete-day-accept');
-    if(!trigger||!modal||!pct)return;
+    if(!trigger||!modal||!pct||!cancel||!accept)return;
     const close=()=>{setOverlay(modal,false);modal.hidden=true;};
+    const refreshGate=()=>{
+      const locked=new Date().getHours()<18;
+      trigger.disabled=locked;
+      trigger.textContent=locked?'Complete Day opens after 6 PM':'Complete Day';
+      trigger.setAttribute('aria-label',trigger.textContent);
+    };
+    refreshGate();window.setInterval(refreshGate,15000);
     trigger.addEventListener('click',()=>{
+      refreshGate();
       const day=getDay();
-      if(new Date().getHours()<18){showToast('Complete Day opens after 6 PM');return;}
+      if(new Date().getHours()<18)return;
       if(day.completed||day.closed){showToast('Today is already closed.');return;}
       pct.textContent='Today completion: '+calculateScore()+'%';modal.hidden=false;setOverlay(modal,true);
     });
@@ -1015,8 +1064,8 @@
       const day=getDay();if(day.completed||day.closed){close();return;}
       const score=calculateScore();day.completed=true;day.completedPercentage=score;day.completedAt=Date.now();
       saveAppState();updateDashboard();close();
-      const file=score<50?'anime-fight-dialogue.mp4':score<75?'anime-fight-dialogue.mp4':'award-chief-guest.mp4';
-      playDayVideo(file,'tasks');
+      if(score<75)playDayVideo('devil-dialogue.mp4','tasks');
+      else playAwardOncePerDay('tasks');
     });
   }
   function initLogout(){

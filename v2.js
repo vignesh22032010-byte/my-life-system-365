@@ -1015,7 +1015,7 @@
       const day=getDay();if(day.completed||day.closed){close();return;}
       const score=calculateScore();day.completed=true;day.completedPercentage=score;day.completedAt=Date.now();
       saveAppState();updateDashboard();close();
-      const file=score<50?'devil-dialogue.mp4':score<75?'anime-fight-dialogue.mp4':'award-chief-guest.mp4';
+      const file=score<50?'anime-fight-dialogue.mp4':score<75?'anime-fight-dialogue.mp4':'award-chief-guest.mp4';
       playDayVideo(file,'tasks');
     });
   }

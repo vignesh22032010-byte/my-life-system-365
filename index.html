@@ -191,17 +191,25 @@
   </section>
 
   <section class="vault-screen" id="transformation-vault" aria-label="Transformation Vault" hidden>
-    <header class="vault-topbar"><button type="button" id="vault-back" aria-label="Back">‹</button><strong>PRIVATE VAULT</strong><span class="vault-day-chip"><span class="status-dot"></span> DAY <b id="vault-current-day">01</b></span></header>
+    <header class="vault-topbar">
+      <button type="button" id="vault-back" aria-label="Back">‹</button>
+      <strong>PRIVATE VAULT</strong>
+      <span class="vault-day-chip"><span class="status-dot"></span> DAY <b id="vault-current-day">01</b></span>
+    </header>
     <div class="vault-content">
-      
-      <p class="vault-private-note">♙ &nbsp; Private on this phone only.<br>Not uploaded anywhere.</p>
+      <div class="vault-hero">
+        <h1>Transformation <span>Vault</span></h1>
+        <p class="vault-private-note"><span class="vault-lock" aria-hidden="true">♙</span><span>Your daily workout photo.<br>Private on this phone only.</span></p>
+      </div>
       <input id="vault-photo-input" type="file" accept="image/*" hidden>
-      <button type="button" class="vault-add-button" id="vault-add-photo">▣ &nbsp; Add Today Photo</button>
-      <p class="vault-storage-note">Clearing browser/app data will delete these photos.</p>
+      <button type="button" class="vault-add-button" id="vault-add-photo"><span aria-hidden="true">▣</span> Add Today Photo</button>
       <div class="vault-gallery" id="vault-gallery"><p class="vault-empty">No photos yet. Add your first workout photo.</p></div>
-      <section class="vault-compare" id="vault-compare" hidden><div class="vault-compare-heading"><h2>Compare</h2><span id="vault-compare-label"></span></div><div class="vault-compare-grid" id="vault-compare-grid"></div></section>
+      <section class="vault-compare" id="vault-compare" hidden>
+        <div class="vault-compare-heading"><h2>Compare</h2><span id="vault-compare-label">Day 01 vs Today</span></div>
+        <div class="vault-compare-grid" id="vault-compare-grid"><span class="vault-vs" aria-hidden="true">VS</span></div>
+      </section>
     </div>
-    <p class="vault-hint">◎ &nbsp; Tap a photo to view. Hold to reveal.</p>
+    <p class="vault-hint"><span aria-hidden="true">◎</span> Tap a photo to view. Hold to reveal. Release to blur again.</p>
   </section>
   <section class="vault-viewer" id="vault-viewer" aria-label="Private photo viewer" hidden><button type="button" id="vault-viewer-back" aria-label="Close viewer">‹</button><div class="vault-viewer-image-wrap" id="vault-viewer-hold"><img id="vault-viewer-image" alt="Private workout photo"></div><div class="vault-viewer-meta" id="vault-viewer-meta"></div><button type="button" id="vault-delete-photo">Delete</button></section>
   <section class="complete-confirm-overlay" id="complete-day-confirm" hidden role="dialog" aria-modal="true"><div class="complete-confirm-card"><p class="eyebrow">DAILY CHECKPOINT</p><h2>Complete Day?</h2><p id="complete-day-percentage">Today completion: 0%</p><div class="complete-confirm-actions"><button type="button" id="complete-day-cancel">Cancel</button><button type="button" id="complete-day-accept">Complete</button></div></div></section>
@@ -211,6 +219,6 @@
   <section class="poster-overlay" id="poster-screen" aria-label="Progress poster preview" hidden><div class="poster-panel"><button type="button" id="poster-close" aria-label="Close poster">×</button><canvas id="progress-poster" width="1080" height="1920"></canvas><div class="poster-actions"><button type="button" id="poster-download">Download poster</button><button type="button" id="poster-share">Share poster</button></div></div></section>
   <div class="image-viewer" id="image-viewer" aria-label="Expanded image view"><button type="button" aria-label="Close image">×</button><div class="viewer-content"></div></div>
   <div class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="v2.js?v=22" defer></script>
+  <script src="v2.js?v=26" defer></script>
 </body>
 </html>

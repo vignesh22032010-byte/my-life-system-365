@@ -850,12 +850,16 @@
     const dateLabel=value=>{const parts=String(value||'').split('-');return parts.length===3?parts[2]+'/'+parts[1]+'/'+parts[0]:value;};
     const makeCard=(record,extraClass='')=>{
       const card=document.createElement('article');card.className='vault-photo-card '+extraClass;
-      card.dataset.vaultDate=record.date;card.tabIndex=0;card.setAttribute('role','button');
-      const image=document.createElement('img');image.src=makeUrl(record.blob);image.alt='Blurred workout photo from Day '+record.day;image.draggable=false;
+      card.dataset.vaultDate=record.date;card.tabIndex=0;
+      const image=document.createElement('img');image.src=makeUrl(record.blob);image.alt='Private workout photo from Day '+record.day;image.draggable=false;
+      const actions=document.createElement('div');actions.className='vault-photo-actions';
+      const eye=document.createElement('button');eye.type='button';eye.className='vault-photo-action vault-eye';eye.setAttribute('aria-label','Hold to reveal photo');eye.textContent='◎';
+      const trash=document.createElement('button');trash.type='button';trash.className='vault-photo-action vault-trash';trash.setAttribute('aria-label','Delete photo');trash.textContent='♜';
+      actions.append(eye,trash);
       const label=document.createElement('div');label.className='vault-photo-label';
-      const strong=document.createElement('strong');strong.textContent='DAY '+String(record.day).padStart(2,'0');
+      const strong=document.createElement('strong');strong.textContent='Day '+String(record.day).padStart(2,'0');
       const small=document.createElement('small');small.textContent=dateLabel(record.date);
-      label.append(strong,small);card.append(image,label);return card;
+      label.append(strong,small);card.append(image,actions,label);return card;
     };
     const render=()=>{
       revokeUrls();gallery.replaceChildren();
@@ -987,20 +991,41 @@
       }catch(error){showToast(error&&error.message?error.message:'Could not save this photo.');}
       finally{input.value='';}
     });
+    const deletePhoto=async date=>{
+      if(!window.confirm('Delete this workout photo permanently?'))return;
+      try{await transact('readwrite',store=>store.delete(date));records=await readAll();render();showToast('Photo deleted.');}
+      catch(error){showToast(error&&error.message?error.message:'Could not delete this photo.');}
+    };
     const onCardClick=event=>{
+      const control=event.target.closest('button');if(control)return;
       const card=event.target.closest('[data-vault-date]');if(!card)return;
-      if(card.dataset.holdTriggered==='1'){card.dataset.holdTriggered='0';return;}
       const record=records.find(item=>item.date===card.dataset.vaultDate);if(record)openViewer(record);
     };
     const bindCardHolds=root=>{
       root.querySelectorAll('[data-vault-date]').forEach(card=>{
         if(card.dataset.vaultHoldBound==='1')return;card.dataset.vaultHoldBound='1';
-        let timer=null,held=false;
+        let timer=null,held=false,activeNode=null;
+        const start=(event,node,delay)=>{
+          if(event.button!==undefined&&event.button!==0)return;
+          event.preventDefault();event.stopPropagation();held=false;activeNode=node;
+          clearTimeout(timer);
+          timer=setTimeout(()=>{held=true;setReveal(card,true);},delay);
+        };
+        const end=event=>{
+          if(event){event.preventDefault();event.stopPropagation();}
+          clearTimeout(timer);timer=null;if(held)setReveal(card,false);held=false;activeNode=null;
+        };
         card.addEventListener('pointerdown',event=>{
-          if(event.button!==undefined&&event.button!==0)return;held=false;
-          timer=setTimeout(()=>{held=true;card.dataset.holdTriggered='1';setReveal(card,true);},420);
+          if(event.target.closest('button'))return;
+          start(event,card,160);
         });
-        const end=()=>{if(timer)clearTimeout(timer);timer=null;if(held)setReveal(card,false);};
+        card.querySelector('.vault-eye')?.addEventListener('pointerdown',event=>start(event,card,100));
+        card.querySelector('.vault-eye')?.addEventListener('pointerup',end);
+        card.querySelector('.vault-eye')?.addEventListener('pointercancel',end);
+        card.querySelector('.vault-eye')?.addEventListener('pointerleave',end);
+        card.querySelector('.vault-trash')?.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();deletePhoto(card.dataset.vaultDate);
+        });
         card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);card.addEventListener('pointerleave',end);
         card.addEventListener('contextmenu',event=>event.preventDefault());
       });
@@ -1036,10 +1061,10 @@
     video.pause();video.preload='none';video.src=file;screen.hidden=false;setOverlay(screen,true);play.hidden=true;video.load();
     const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});
   }
-  function playAwardOncePerDay(returnPage){
-    const key='mls-award-video-played-date-v1',today=todayKey();
-    try{if(localStorage.getItem(key)===today){showPage(returnPage||'tasks');return;} }catch(_){}
-    playDayVideo('award-chief-guest.mp4',returnPage,()=>{try{localStorage.setItem(key,today);}catch(_){}});
+  function playKeepOncePerDay(returnPage){
+    const key='mls-keep-working-played-date-v1',today=todayKey();
+    try{if(localStorage.getItem(key)===today){showPage(returnPage||'tasks');return;}}catch(_){}
+    playDayVideo('keep-working-discipline.mp4',returnPage,()=>{try{localStorage.setItem(key,today);localStorage.removeItem('mls-vault-upload-date-v1');}catch(_){}});
   }
   function initCompleteDay(){
     const trigger=$('#complete-day-button'),modal=$('#complete-day-confirm'),pct=$('#complete-day-percentage'),cancel=$('#complete-day-cancel'),accept=$('#complete-day-accept');
@@ -1064,8 +1089,9 @@
       const day=getDay();if(day.completed||day.closed){close();return;}
       const score=calculateScore();day.completed=true;day.completedPercentage=score;day.completedAt=Date.now();
       saveAppState();updateDashboard();close();
-      if(score<75)playDayVideo('devil-dialogue.mp4','tasks');
-      else playAwardOncePerDay('tasks');
+      if(score<50)playDayVideo('devil-dialogue.mp4','tasks');
+      else if(score===100)playKeepOncePerDay('tasks');
+      else playDayVideo('award-chief-guest.mp4','tasks');
     });
   }
   function initLogout(){

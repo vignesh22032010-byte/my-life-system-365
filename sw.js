@@ -1,4 +1,4 @@
-const CACHE_NAME="v24-secret-videos-final";
+const CACHE_NAME="v25-secret-scroll-fix";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

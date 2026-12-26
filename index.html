@@ -177,16 +177,30 @@
     </div>
   </section>
 
-  <section class="secret-overlay" id="secret-screen" aria-label="Private rank access">
+  <section class="secret-overlay" id="secret-screen" aria-label="Private challenge">
     <div class="secret-card secret-page-card">
-      <button class="secret-close" id="secret-close" type="button" aria-label="Back to Profile">‹ Back to Profile</button>
+      <button class="secret-close" id="secret-close" type="button" aria-label="Close secret page">×</button>
       <div class="secret-pin-panel" id="secret-pin-panel" hidden>
-        <p class="eyebrow">PRIVATE AREA</p><h2 id="secret-pin-title">Create PIN</h2>
+        <p class="eyebrow">PRIVATE CHALLENGE</p><h2 id="secret-pin-title">Create PIN</h2>
         <input id="secret-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Private PIN">
         <button class="primary-button" id="secret-pin-submit" type="button">Continue</button>
         <p class="secret-pin-feedback" id="secret-pin-feedback" aria-live="polite"></p>
       </div>
-      <div class="secret-gallery" id="secret-gallery" hidden><p class="eyebrow">PRIVATE AREA</p><img class="secret-paper-image" src="Meta_AI_935258575_1497387255055124_2375738759956113521_n_20261221_164727.webp" alt="Handwritten weekly exercise plan" loading="eager" decoding="async"></div>
+      <div class="secret-gallery" id="secret-gallery" hidden>
+        <p class="eyebrow">PRIVATE CHALLENGE</p>
+        <h2>Secret Rank</h2>
+        <div class="secret-gallery-grid">
+          <div class="secret-art media-frame" data-image-slot="IMG3"><img src="Meta_AI_981770266_1185783403997405_2739028067975731771_n_20261224_135326.webp" alt="Kill Lust Before It Kills You" loading="eager" decoding="async"></div>
+          <div class="secret-art media-frame" data-image-slot="Exercise 1"><img src="Meta_AI_935258575_1497387255055124_2375738759956113521_n_20261221_164727.webp" alt="Page 1 Aesthetic Physique" loading="lazy" decoding="async"></div>
+          <div class="secret-art media-frame" data-image-slot="Exercise 2"><img src="Meta_AI_936119096_2661769967632474_8766290306574970517_n_20261221_164731.webp" alt="Page 2 Thursday Legs" loading="lazy" decoding="async"></div>
+        </div>
+        <div class="secret-video-list" aria-label="Private videos">
+          <article class="secret-video-card"><h3>Keep Working</h3><button type="button" data-secret-play="keep">Play</button><video data-secret-video="keep" data-video-src="keep-working-discipline.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Devil Dialogue</h3><button type="button" data-secret-play="devil">Play</button><video data-secret-video="devil" data-video-src="devil-dialogue.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Award Chief Guest</h3><button type="button" data-secret-play="award">Play</button><video data-secret-video="award" data-video-src="award-chief-guest.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Spider-Man Never Give Up</h3><button type="button" data-secret-play="spiderman">Play</button><video data-secret-video="spiderman" data-video-src="spiderman-never-give-up.mp4" preload="none" playsinline></video></article>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -204,9 +218,13 @@
       <input id="vault-photo-input" type="file" accept="image/*" hidden>
       <button type="button" class="vault-add-button" id="vault-add-photo"><span aria-hidden="true">▣</span> Add Today Photo</button>
       <div class="vault-gallery" id="vault-gallery"><p class="vault-empty">No photos yet. Add your first workout photo.</p></div>
-      <section class="vault-compare" id="vault-compare" hidden>
-        <div class="vault-compare-heading"><h2>Compare</h2><span id="vault-compare-label">Day 01 vs Today</span></div>
-        <div class="vault-compare-grid" id="vault-compare-grid"><span class="vault-vs" aria-hidden="true">VS</span></div>
+      <button type="button" class="vault-compare-open" id="vault-compare-open" hidden>Compare Day 01 vs Today</button>
+      <section class="vault-compare-panel" id="vault-compare-panel" hidden role="dialog" aria-modal="true" aria-label="Day 01 versus Today comparison">
+        <button type="button" class="vault-compare-close" id="vault-compare-close" aria-label="Close comparison">×</button>
+        <div class="vault-compare-stack">
+          <figure><figcaption>DAY 01</figcaption><img id="vault-compare-day1" alt="Day 01 progress photo"></figure>
+          <figure><figcaption>TODAY</figcaption><img id="vault-compare-today" alt="Today's progress photo"></figure>
+        </div>
       </section>
     </div>
     <p class="vault-hint"><span aria-hidden="true">◎</span> Tap a photo to view. Hold to reveal. Release to blur again.</p>
@@ -219,6 +237,6 @@
   <section class="poster-overlay" id="poster-screen" aria-label="Progress poster preview" hidden><div class="poster-panel"><button type="button" id="poster-close" aria-label="Close poster">×</button><canvas id="progress-poster" width="1080" height="1920"></canvas><div class="poster-actions"><button type="button" id="poster-download">Download poster</button><button type="button" id="poster-share">Share poster</button></div></div></section>
   <div class="image-viewer" id="image-viewer" aria-label="Expanded image view"><button type="button" aria-label="Close image">×</button><div class="viewer-content"></div></div>
   <div class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="v2.js?v=26" defer></script>
+  <script src="v2.js?v=30" defer></script>
 </body>
 </html>

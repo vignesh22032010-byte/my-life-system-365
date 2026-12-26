@@ -250,3 +250,13 @@ img,video,canvas{max-width:100%}
 .vault-viewer{z-index:200}
 @media(max-width:380px){.vault-content{padding-right:14px;padding-left:14px}.vault-gallery{gap:9px}.vault-photo-card{border-radius:15px!important}.vault-photo-action{width:31px;height:31px}.vault-compare{padding:15px 10px 12px}.vault-vs{width:58px;height:58px;font-size:16px}}
 @media(min-width:700px){.vault-content{padding-right:26px;padding-left:26px}}
+
+
+/* v28 secret page image visibility + single-column flow */
+#secret-screen .secret-gallery{width:100%;min-width:0}
+#secret-screen .secret-gallery-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;width:100%;min-width:0}
+#secret-screen .secret-paper-image{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:auto!important;max-width:100%;min-height:0;object-fit:contain!important;object-position:center}
+#secret-screen .secret-video-list{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:18px;width:100%;min-width:0}
+#secret-screen .secret-video-card{min-width:0}
+#secret-screen .secret-video-card video{display:block;width:100%;max-width:100%;height:auto;max-height:340px}
+#secret-screen .secret-video-card video:not([controls]){display:none}

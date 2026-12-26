@@ -1,4 +1,4 @@
-const CACHE_NAME="v21-secret-fix";
+const CACHE_NAME="v22-vault-video-fix";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

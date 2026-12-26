@@ -277,10 +277,10 @@
       speakCompletion();
     }
     updatePerfectDay();
-    const celebrateNow = justCompleted && state.lastCelebratedDay !== todayKey();
-    if (celebrateNow) state.lastCelebratedDay = todayKey();
+    const awardNow = justCompleted && state.lastCelebratedDay !== todayKey();
+    if (awardNow) state.lastCelebratedDay = todayKey();
     updateDashboard(); saveAppState();
-    if (celebrateNow) showDayComplete();
+    if (awardNow) playDayVideo('award-chief-guest.mp4','tasks');
   }
   function addWaterGlass(glass) {
     const glasses = $$('.water-glasses span'), index = glasses.indexOf(glass);
@@ -469,12 +469,7 @@
     }
     window.setTimeout(()=>{if(layer&&layer.isConnected)layer.remove();},1900);
   }
-  function showDayComplete(){
-    const screen=$('#day-complete-screen'),layer=$('#celebration-confetti');if(!screen||!layer)return;
-    $('#celebration-tasks').textContent='12/12';$('#celebration-score').textContent=calculateScore()+'/100';$('#celebration-streak').textContent=String(calculateStreak());layer.replaceChildren();
-    for(let i=0;i<64;i++){const p=document.createElement('i');p.className='celebration-confetti-piece';p.style.left=(Math.random()*100)+'%';p.style.setProperty('--fall',(75+Math.random()*45)+'vh');p.style.setProperty('--spin',(360+Math.random()*720)+'deg');p.style.animationDelay=(Math.random()*.9)+'s';p.style.background=['#ffcf70','#7de3c0','#91a4ff','#f28ac7','#fff'][i%5];layer.appendChild(p);}
-    screen.hidden=false;setOverlay(screen,true);screen.classList.remove('is-celebrating');void screen.offsetWidth;screen.classList.add('is-celebrating');let done=false,timer=null;const close=()=>{if(done)return;done=true;if(timer!==null)clearTimeout(timer);setOverlay(screen,false);screen.classList.remove('is-celebrating');};screen.addEventListener('click',close,{once:true});timer=window.setTimeout(close,4000);
-  }
+
   function initMaths(){
     const q=$('#math-question'),a=$('#math-answer'),feedback=$('#math-feedback'),check=$('#math-check');
     if(!q||!a||!feedback||!check)return;
@@ -854,9 +849,24 @@
       }catch(error){showToast(error&&error.message?error.message:'Could not open private photo storage.');}
     };
     const finishKeep=()=>{keepVideo.pause();keepVideo.removeAttribute('src');keepVideo.load();setOverlay(keepScreen,false);keepPlay.hidden=true;showPage('home');};
-    const playKeep=()=>{keepScreen.hidden=false;setOverlay(keepScreen,true);keepVideo.preload='none';keepVideo.src='keep-working-discipline.mp4';keepVideo.load();keepPlay.hidden=true;const result=keepVideo.play();if(result&&result.catch)result.catch(()=>{keepPlay.hidden=false;});};
-    keepVideo.addEventListener('ended',finishKeep);keepVideo.addEventListener('error',()=>{keepPlay.hidden=false;});keepSkip.addEventListener('click',finishKeep);keepPlay.addEventListener('click',()=>{keepPlay.hidden=true;keepVideo.play().catch(()=>{keepPlay.hidden=false;});});
-    const closeVault=()=>{const play=uploadedThisVisit;uploadedThisVisit=false;closeViewer();screen.hidden=true;screen.classList.remove('is-open');document.body.classList.remove('vault-open');if(bottomNav)bottomNav.style.display='';revokeUrls();records=[];showPage('home');if(play)playKeep();};
+    const playKeep=()=>{
+      keepScreen.hidden=false;setOverlay(keepScreen,true);
+      keepVideo.pause();keepVideo.preload='none';keepVideo.src='keep-working-discipline.mp4';keepPlay.hidden=true;keepVideo.load();
+      const attempt=keepVideo.play();if(attempt&&attempt.catch)attempt.catch(()=>{keepPlay.hidden=false;});
+    };
+    keepVideo.addEventListener('ended',finishKeep);keepVideo.addEventListener('error',()=>{keepPlay.hidden=false;});
+    keepSkip.addEventListener('click',finishKeep);
+    keepPlay.addEventListener('click',()=>{keepPlay.hidden=true;const attempt=keepVideo.play();if(attempt&&attempt.catch)attempt.catch(()=>{keepPlay.hidden=false;});});
+    const closeVault=()=>{
+      let shouldPlay=false;try{
+        const day=today(),pending=localStorage.getItem('mls-vault-upload-date-v1'),played=localStorage.getItem('mls-keep-working-played-date-v1');
+        shouldPlay=pending===day&&played!==day;
+        if(shouldPlay){localStorage.setItem('mls-keep-working-played-date-v1',day);localStorage.removeItem('mls-vault-upload-date-v1');}
+      }catch(_){shouldPlay=uploadedThisVisit;}
+      uploadedThisVisit=false;closeViewer();screen.hidden=true;screen.classList.remove('is-open');document.body.classList.remove('vault-open');
+      if(bottomNav)bottomNav.style.display='';revokeUrls();records=[];
+      if(shouldPlay)playKeep();else showPage('home');
+    };
     const compressPhoto=async file=>{
       if(!file||!file.type||!file.type.startsWith('image/'))throw new Error('Choose an image file.');
       let bitmap=null,source=null,width=0,height=0;
@@ -932,7 +942,7 @@
         const blob=await compressPhoto(file),date=today();
         const record={date,day:dayNumber(),blob,mime:'image/jpeg',updatedAt:Date.now()};
         await transact('readwrite',store=>store.put(record));
-        records=await readAll();render();uploadedThisVisit=true;showToast('Today photo saved privately on this device.');
+        records=await readAll();render();uploadedThisVisit=true;try{localStorage.setItem('mls-vault-upload-date-v1',date);}catch(_){}showToast('Today photo saved privately on this device.');
       }catch(error){showToast(error&&error.message?error.message:'Could not save this photo.');}
       finally{input.value='';}
     });
@@ -970,13 +980,38 @@
     back.addEventListener('click',closeVault);
     document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!viewer.hidden)closeViewer();else if(!screen.hidden)closeVault();}});
   }
+  function playDayVideo(file,returnPage){
+    const screen=$('#day-video-screen'),video=$('#day-complete-video'),skip=$('#day-video-skip'),play=$('#day-video-play');
+    if(!screen||!video||!skip||!play){showPage(returnPage||'tasks');return;}
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;finished=true;video.pause();video.removeAttribute('src');video.load();
+      setOverlay(screen,false);screen.hidden=true;play.hidden=true;showPage(returnPage||'tasks');
+    };
+    skip.onclick=finish;video.onended=finish;video.onerror=()=>{play.hidden=false;};
+    play.onclick=()=>{play.hidden=true;const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});};
+    document.addEventListener('keydown',function escapeVideo(event){if(event.key==='Escape'&&!screen.hidden){document.removeEventListener('keydown',escapeVideo);finish();}});
+    video.pause();video.preload='none';video.src=file;screen.hidden=false;setOverlay(screen,true);play.hidden=true;video.load();
+    const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});
+  }
   function initCompleteDay(){
-    const trigger=$('#complete-day-button'),modal=$('#complete-day-confirm'),pct=$('#complete-day-percentage'),cancel=$('#complete-day-cancel'),accept=$('#complete-day-accept'),screen=$('#day-video-screen'),video=$('#day-complete-video'),skip=$('#day-video-skip'),play=$('#day-video-play');if(!trigger||!modal||!pct||!screen||!video)return;
+    const trigger=$('#complete-day-button'),modal=$('#complete-day-confirm'),pct=$('#complete-day-percentage'),cancel=$('#complete-day-cancel'),accept=$('#complete-day-accept');
+    if(!trigger||!modal||!pct)return;
     const close=()=>{setOverlay(modal,false);modal.hidden=true;};
-    const finish=()=>{video.pause();video.removeAttribute('src');video.load();setOverlay(screen,false);play.hidden=true;showPage('tasks');};
-    trigger.addEventListener('click',()=>{const day=getDay();if(new Date().getHours()<18){showToast('Complete Day opens after 6 PM');return;}if(day.completed||day.closed){showToast('Today is already closed.');return;}pct.textContent='Today completion: '+calculateScore()+'%';modal.hidden=false;setOverlay(modal,true);});
-    cancel.addEventListener('click',close);accept.addEventListener('click',()=>{const day=getDay();if(day.completed||day.closed){close();return;}const score=calculateScore();day.completed=true;day.completedPercentage=score;day.completedAt=Date.now();saveAppState();updateDashboard();close();const file=score<50?'devil-dialogue.mp4':score<75?'anime-fight-dialogue.mp4':'award-chief-guest.mp4';video.preload='none';video.src=file;screen.hidden=false;setOverlay(screen,true);play.hidden=true;video.load();const result=video.play();if(result&&result.catch)result.catch(()=>{play.hidden=false;});});
-    skip.addEventListener('click',finish);video.addEventListener('ended',finish);video.addEventListener('error',()=>{play.hidden=false;});play.addEventListener('click',()=>{play.hidden=true;video.play().catch(()=>{play.hidden=false;});});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&screen.style.display!=='none')finish();});
+    trigger.addEventListener('click',()=>{
+      const day=getDay();
+      if(new Date().getHours()<18){showToast('Complete Day opens after 6 PM');return;}
+      if(day.completed||day.closed){showToast('Today is already closed.');return;}
+      pct.textContent='Today completion: '+calculateScore()+'%';modal.hidden=false;setOverlay(modal,true);
+    });
+    cancel.addEventListener('click',close);
+    accept.addEventListener('click',()=>{
+      const day=getDay();if(day.completed||day.closed){close();return;}
+      const score=calculateScore();day.completed=true;day.completedPercentage=score;day.completedAt=Date.now();
+      saveAppState();updateDashboard();close();
+      const file=score<50?'devil-dialogue.mp4':score<75?'anime-fight-dialogue.mp4':'award-chief-guest.mp4';
+      playDayVideo(file,'tasks');
+    });
   }
   function initLogout(){
     const button=$('#logout-button');

@@ -1,4 +1,4 @@
-const CACHE_NAME="v19-transformation-vault";
+const CACHE_NAME="v32-secret-pin-hide";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",
@@ -15,18 +15,17 @@ const APP_SHELL=[
   "./Meta_AI_981607985_1685142331346096_1573296004665294258_n_20261224_135311.webp",
   "./Meta_AI_981770266_1185783403997405_2739028067975731771_n_20261224_135326.webp",
   "./Meta_AI_981905867_2495280937881763_277011503396026654_n_20261224_135341.webp",
-  "./Meta_AI_boss-1_20261223_163420.mp4",
-  "./Meta_AI_boss-2_20261223_163427.mp4",
-  "./Meta_AI_boss-3_20261223_163440.mp4",
-  "./Meta_AI_boss-4_20261223_163446.mp4",
-  "./Meta_AI_intro_20261223_163413.mp4"
+
+
+
+
 ];
 self.addEventListener("install",event=>{
   event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",event=>{
   event.waitUntil(caches.keys().then(keys=>Promise.all(
-    keys.filter(key=>key.startsWith("my-life-system-365-")&&key!==CACHE_NAME).map(key=>caches.delete(key))
+    keys.filter(key=>key!==CACHE_NAME&&(key.startsWith("my-life-system-365-")||/^v\d+-/.test(key))).map(key=>caches.delete(key))
   )).then(()=>self.clients.claim()));
 });
 self.addEventListener("fetch",event=>{

@@ -99,6 +99,7 @@
           <h2>NEXT TASK</h2>
           <p>Your next step will appear here.</p>
         </article>
+        <button type="button" class="complete-day-button" id="complete-day-button" hidden>Complete Day</button>
       </section>
 
       <section class="page" id="page-progress" data-page="progress" aria-labelledby="progress-title" hidden>
@@ -129,7 +130,7 @@
         <article class="settings-card"><div class="section-heading"><div><p class="eyebrow">MAKE IT YOURS</p><h2>Choose a theme</h2></div></div><div class="theme-options"><button class="theme-swatch theme-green" type="button" aria-label="Green theme"></button><button class="theme-swatch theme-blue is-selected" type="button" aria-label="Blue theme"></button><button class="theme-swatch theme-purple" type="button" aria-label="Purple theme"></button><button class="theme-swatch theme-yellow" type="button" aria-label="Yellow theme"></button></div><p class="settings-hint">Default theme: blue-violet</p></article>
         <article class="settings-card instagram-id-card"><div class="section-heading"><div><p class="eyebrow">POSTER SETTINGS</p><h2>Instagram ID</h2></div></div><label class="instagram-id-label" for="instagram-id-input">Your Instagram username</label><input id="instagram-id-input" class="instagram-id-input" type="text" maxlength="32" inputmode="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@itz_vicky_empire"><p class="settings-hint">This ID appears on your progress poster.</p></article>
         <article class="settings-card"><div class="section-heading"><div><p class="eyebrow">KEEP YOUR DATA SAFE</p><h2>Backup & Restore</h2></div></div><div class="settings-actions"><button class="settings-action" id="backup-button" type="button"><span>⇧</span><strong>Backup data</strong><small>Download a copy of your progress</small></button><button class="settings-action" id="restore-button" type="button"><span>⇩</span><strong>Restore data</strong><small>Choose and confirm a backup</small></button><input id="restore-file" type="file" accept="application/json,.json" hidden></div></article>
-        <article class="settings-card"><div class="section-heading"><div><p class="eyebrow">QUICK ACCESS</p><h2>More tools</h2></div></div><button class="settings-link settings-link-button" id="install-button" type="button">＋ <span><strong>Install App</strong><small>Add this tracker to your device</small></span><b>›</b></button><button class="settings-link settings-link-button" id="share-app-button" type="button">↗ <span><strong>Share App</strong><small>Send this app to your friends</small></span><b>›</b></button><button class="settings-link settings-link-button" id="poster-button" type="button">↗ <span><strong>Share poster</strong><small>Create a 9:16 progress story</small></span><b>›</b></button><button class="settings-link settings-link-button" id="vault-profile-button" type="button">🔒 <span><strong>Transformation Vault</strong><small>Private on this phone only</small></span><b>›</b></button><button class="settings-link settings-link-button" id="logout-button" type="button">🔒 <span><strong>Logout</strong><small>Sign out safely; keep your data</small></span><b>›</b></button></article>
+        <article class="settings-card"><div class="section-heading"><div><p class="eyebrow">QUICK ACCESS</p><h2>More tools</h2></div></div><button class="settings-link settings-link-button" id="install-button" type="button">＋ <span><strong>Install App</strong><small>Add this tracker to your device</small></span><b>›</b></button><button class="settings-link settings-link-button" id="share-app-button" type="button">↗ <span><strong>Share App</strong><small>Send this app to your friends</small></span><b>›</b></button><button class="settings-link settings-link-button" id="poster-button" type="button">↗ <span><strong>Share poster</strong><small>Create a 9:16 progress story</small></span><b>›</b></button><button class="settings-link settings-link-button" id="logout-button" type="button">🔒 <span><strong>Logout</strong><small>Sign out safely; keep your data</small></span><b>›</b></button></article>
       </section>
     </main>
 
@@ -143,7 +144,7 @@
   </div>
 
   <section class="screen-overlay intro-overlay" id="intro-screen" aria-label="Introduction video screen">
-    <video class="screen-video" id="intro-video" autoplay muted playsinline preload="metadata">
+    <video class="screen-video" id="intro-video" autoplay muted playsinline preload="none">
       <source src="Meta_AI_intro_20261223_163413.mp4" type="video/mp4">
     </video>
     <button class="overlay-skip" type="button">Skip</button>
@@ -151,7 +152,7 @@
   </section>
 
   <section class="screen-overlay boss-overlay" id="boss-screen" aria-label="Boss introduction">
-    <video class="screen-video" id="boss-video" muted playsinline preload="metadata">
+    <video class="screen-video" id="boss-video" muted playsinline preload="none">
       <source src="Meta_AI_boss-1_20261223_163420.mp4" type="video/mp4">
     </video>
     <button class="overlay-skip" type="button">Skip</button>
@@ -176,45 +177,66 @@
     </div>
   </section>
 
-  <section class="secret-overlay" id="secret-screen" aria-label="Private rank access">
-    <div class="secret-card">
-      <button class="secret-close" id="secret-close" type="button" aria-label="Close private area">×</button>
+  <section class="secret-overlay" id="secret-screen" aria-label="Private challenge">
+    <div class="secret-card secret-page-card">
+      <button class="secret-close" id="secret-close" type="button" aria-label="Close secret page">×</button>
       <div class="secret-pin-panel" id="secret-pin-panel" hidden>
-        <p class="eyebrow">PRIVATE AREA</p><h2 id="secret-pin-title">Create PIN</h2>
+        <p class="eyebrow">PRIVATE CHALLENGE</p><h2 id="secret-pin-title">Create PIN</h2>
         <input id="secret-pin-input" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Private PIN">
         <button class="primary-button" id="secret-pin-submit" type="button">Continue</button>
         <p class="secret-pin-feedback" id="secret-pin-feedback" aria-live="polite"></p>
       </div>
       <div class="secret-gallery" id="secret-gallery" hidden>
-        <p class="eyebrow">PRIVATE CHALLENGE</p><h2>Secret Rank</h2>
+        <p class="eyebrow">PRIVATE CHALLENGE</p>
+        <h2>Secret Rank</h2>
         <div class="secret-gallery-grid">
-          <div class="secret-art media-frame" data-image-slot="IMG3"><img src="Meta_AI_981770266_1185783403997405_2739028067975731771_n_20261224_135326.webp" alt="IMG3 Kill Lust artwork" loading="lazy" decoding="async"></div>
-          <div class="secret-art media-frame" data-image-slot="Exercise 1"><img src="Meta_AI_935258575_1497387255055124_2375738759956113521_n_20261221_164727.webp" alt="Exercise 1 artwork" loading="lazy" decoding="async"></div>
-          <div class="secret-art media-frame" data-image-slot="Exercise 2"><img src="Meta_AI_936119096_2661769967632474_8766290306574970517_n_20261221_164731.webp" alt="Exercise 2 artwork" loading="lazy" decoding="async"></div>
+          <div class="secret-art media-frame" data-image-slot="IMG3"><img src="Meta_AI_981770266_1185783403997405_2739028067975731771_n_20261224_135326.webp" alt="Kill Lust Before It Kills You" loading="eager" decoding="async"></div>
+          <div class="secret-art media-frame" data-image-slot="Exercise 1"><img src="Meta_AI_935258575_1497387255055124_2375738759956113521_n_20261221_164727.webp" alt="Page 1 Aesthetic Physique" loading="lazy" decoding="async"></div>
+          <div class="secret-art media-frame" data-image-slot="Exercise 2"><img src="Meta_AI_936119096_2661769967632474_8766290306574970517_n_20261221_164731.webp" alt="Page 2 Thursday Legs" loading="lazy" decoding="async"></div>
+        </div>
+        <div class="secret-video-list" aria-label="Private videos">
+          <article class="secret-video-card"><h3>Keep Working</h3><button type="button" data-secret-play="keep">Play</button><video data-secret-video="keep" data-video-src="keep-working-discipline.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Devil Dialogue</h3><button type="button" data-secret-play="devil">Play</button><video data-secret-video="devil" data-video-src="devil-dialogue.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Award Chief Guest</h3><button type="button" data-secret-play="award">Play</button><video data-secret-video="award" data-video-src="award-chief-guest.mp4" preload="none" playsinline></video></article>
+          <article class="secret-video-card"><h3>Spider-Man Never Give Up</h3><button type="button" data-secret-play="spiderman">Play</button><video data-secret-video="spiderman" data-video-src="spiderman-never-give-up.mp4" preload="none" playsinline></video></article>
         </div>
       </div>
     </div>
   </section>
 
   <section class="vault-screen" id="transformation-vault" aria-label="Transformation Vault" hidden>
-    <header class="vault-topbar"><button type="button" id="vault-back" aria-label="Back">‹</button><strong>VAULT</strong><span class="vault-day-chip"><span class="status-dot"></span> DAY <b id="vault-current-day">01</b></span></header>
+    <header class="vault-topbar">
+      <button type="button" id="vault-back" aria-label="Back">‹</button>
+      <strong>PRIVATE VAULT</strong>
+      <span class="vault-day-chip"><span class="status-dot"></span> DAY <b id="vault-current-day">01</b></span>
+    </header>
     <div class="vault-content">
-      <h1>Transformation <span>Vault</span></h1>
-      <p class="vault-private-note">♙ &nbsp; Private on this phone only.<br>Not uploaded anywhere.</p>
+      <div class="vault-hero">
+        <h1>Transformation <span>Vault</span></h1>
+        <p class="vault-private-note"><span class="vault-lock" aria-hidden="true">♙</span><span>Your daily workout photo.<br>Private on this phone only.</span></p>
+      </div>
       <input id="vault-photo-input" type="file" accept="image/*" hidden>
-      <button type="button" class="vault-add-button" id="vault-add-photo">📷 &nbsp; Add Today Photo</button>
-      <p class="vault-storage-note">Clearing browser/app data will delete these photos.</p>
+      <button type="button" class="vault-add-button" id="vault-add-photo"><span aria-hidden="true">▣</span> Add Today Photo</button>
       <div class="vault-gallery" id="vault-gallery"><p class="vault-empty">No photos yet. Add your first workout photo.</p></div>
-      <section class="vault-compare" id="vault-compare" hidden><div class="vault-compare-heading"><h2>Compare</h2><span id="vault-compare-label"></span></div><div class="vault-compare-grid" id="vault-compare-grid"></div></section>
+      <button type="button" class="vault-compare-open" id="vault-compare-open" hidden>Compare Day 01 vs Today</button>
+      <section class="vault-compare-panel" id="vault-compare-panel" hidden role="dialog" aria-modal="true" aria-label="Day 01 versus Today comparison">
+        <button type="button" class="vault-compare-close" id="vault-compare-close" aria-label="Close comparison">×</button>
+        <div class="vault-compare-stack">
+          <figure><figcaption>DAY 01</figcaption><img id="vault-compare-day1" alt="Day 01 progress photo"></figure>
+          <figure><figcaption>TODAY</figcaption><img id="vault-compare-today" alt="Today's progress photo"></figure>
+        </div>
+      </section>
     </div>
-    <p class="vault-hint">◎ &nbsp; Tap a photo to view. Hold to reveal.</p>
+    <p class="vault-hint"><span aria-hidden="true">◎</span> Tap a photo to view. Hold to reveal. Release to blur again.</p>
   </section>
   <section class="vault-viewer" id="vault-viewer" aria-label="Private photo viewer" hidden><button type="button" id="vault-viewer-back" aria-label="Close viewer">‹</button><div class="vault-viewer-image-wrap" id="vault-viewer-hold"><img id="vault-viewer-image" alt="Private workout photo"></div><div class="vault-viewer-meta" id="vault-viewer-meta"></div><button type="button" id="vault-delete-photo">Delete</button></section>
-  <section class="day-complete-overlay" id="day-complete-screen" aria-label="Day complete celebration" hidden><div class="celebration-firework firework-left"></div><div class="celebration-firework firework-right"></div><div class="celebration-confetti" id="celebration-confetti"></div><div class="day-complete-panel"><p class="eyebrow">NEXT LEVEL UNLOCKED</p><h1>DAY COMPLETE</h1><div class="celebration-stat stat-pop-one"><strong id="celebration-tasks">12/12</strong><span>TASKS DONE</span></div><div class="celebration-stat stat-pop-two"><strong id="celebration-score">100/100</strong><span>TODAY SCORE</span></div><div class="celebration-stat stat-pop-three"><strong><i class="celebration-flame">♨</i> <b id="celebration-streak">0</b></strong><span>DAY STREAK</span></div><p class="celebration-dismiss">TAP TO CONTINUE</p></div></section>
+  <section class="complete-confirm-overlay" id="complete-day-confirm" hidden role="dialog" aria-modal="true"><div class="complete-confirm-card"><p class="eyebrow">DAILY CHECKPOINT</p><h2>Complete Day?</h2><p id="complete-day-percentage">Today completion: 0%</p><div class="complete-confirm-actions"><button type="button" id="complete-day-cancel">Cancel</button><button type="button" id="complete-day-accept">Complete</button></div></div></section>
+  <section class="screen-overlay keep-working-overlay" id="keep-working-screen" aria-label="Keep working video"><button type="button" class="overlay-skip" id="keep-working-skip">Skip</button><button type="button" class="video-play-fallback" id="keep-working-play" hidden>Play</button><video class="screen-video" id="keep-working-video" preload="none" playsinline></video></section>
+  <section class="screen-overlay day-video-overlay" id="day-video-screen" aria-label="Day completion video"><button type="button" class="overlay-skip" id="day-video-skip">Skip</button><button type="button" class="video-play-fallback" id="day-video-play" hidden>Play</button><video class="screen-video" id="day-complete-video" preload="none" playsinline></video></section>
   <section class="poster-loading-overlay" id="poster-loading" aria-label="Poster loading" hidden><div class="poster-loading-panel"><p class="poster-loading-title">FOCUS ENERGY</p><strong class="poster-loading-number" id="poster-loading-count">0</strong><span class="poster-loading-total">/ 100</span><div class="poster-loading-track"><div class="poster-loading-bar" id="poster-loading-bar"></div></div><p class="poster-loading-energy" id="poster-loading-energy">TICK TICK TICK</p></div></section>
   <section class="poster-overlay" id="poster-screen" aria-label="Progress poster preview" hidden><div class="poster-panel"><button type="button" id="poster-close" aria-label="Close poster">×</button><canvas id="progress-poster" width="1080" height="1920"></canvas><div class="poster-actions"><button type="button" id="poster-download">Download poster</button><button type="button" id="poster-share">Share poster</button></div></div></section>
   <div class="image-viewer" id="image-viewer" aria-label="Expanded image view"><button type="button" aria-label="Close image">×</button><div class="viewer-content"></div></div>
   <div class="toast-region" aria-live="polite" aria-atomic="true"></div>
-  <script src="v2.js?v=19" defer></script>
+  <script src="v2.js?v=30" defer></script>
 </body>
 </html>

@@ -1,11 +1,7 @@
 (() => {
   'use strict';
   window.onerror = function(message,source,line,column,error){
-    try {
-      let panel=document.getElementById('v2-diagnostic');
-      if(!panel){panel=document.createElement('div');panel.id='v2-diagnostic';panel.setAttribute('role','alert');panel.style.cssText='position:fixed;left:6px;right:6px;bottom:76px;z-index:99999;padding:6px 8px;background:rgba(80,12,20,.92);color:#fff;font:11px/1.35 monospace;overflow-wrap:anywhere;pointer-events:none;';document.body.appendChild(panel);}
-      panel.textContent='JS ERROR: '+String(error&&error.name||'Error')+' — '+String(message)+' ('+line+':'+column+')';
-    } catch(_) {}
+    console.error('[MY LIFE SYSTEM] JavaScript error:',message,'at',source+':'+line+':'+column,error||'');
     return false;
   };
   const STORAGE_KEY = 'my-life-system-v2';
@@ -25,10 +21,10 @@
     const installed = isStandaloneApp();
     installButton.hidden = installed;
     installButton.style.display = installed ? 'none' : '';
-    if (installStatus && !installed) {
-      installStatus.textContent = deferredInstallPrompt
-        ? 'Ready to install on this device.'
-        : 'Install prompt not ready. Use Chrome ⋮ → Install app.';
+    if (installStatus && !installed && deferredInstallPrompt) {
+      installStatus.textContent = 'Ready to install on this device.';
+    } else if (installStatus && installed) {
+      installStatus.textContent = 'Already installed.';
     }
   }
   window.addEventListener('beforeinstallprompt', event => {
@@ -48,12 +44,35 @@
     const d = new Date();
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   };
-  const makeDay = () => ({tasks:Array(12).fill(false),earnedTasks:Array(12).fill(false),water:0,earnedWater:0});
+  const makeDay = () => ({tasks:Array(12).fill(false),earnedTasks:Array(12).fill(false),water:0,earnedWater:0,completed:false,completedPercentage:null,closed:false});
   const freshState = (name,password) => ({account:{name,password},remember:true,createdAt:todayKey(),totalXP:0,streak:0,lastPerfectDay:'',days:{[todayKey()]:makeDay()}});
+  function normalizeArray(value) {
+    if (Array.isArray(value)) return value;
+    if (value == null) return [];
+    if (typeof value === 'string') return value ? [value] : [];
+    try { return Array.from(value); } catch (_) { return [value]; }
+  }
+  function normalizeAppState(saved) {
+    if (!saved || !saved.account || !saved.days || typeof saved.days !== 'object' || Array.isArray(saved.days)) return null;
+    Object.keys(saved.days).forEach(key => {
+      const day = saved.days[key];
+      if (!day || typeof day !== 'object' || Array.isArray(day)) { saved.days[key] = makeDay(); return; }
+      day.tasks = normalizeArray(day.tasks).slice(0,12).map(value => value === true || value === 1 || value === 'true');
+      day.earnedTasks = normalizeArray(day.earnedTasks).slice(0,12).map(value => value === true || value === 1 || value === 'true');
+      while (day.tasks.length < 12) day.tasks.push(false);
+      while (day.earnedTasks.length < 12) day.earnedTasks.push(false);
+      day.water = Math.max(0,Math.min(8,Number(day.water)||0));
+      day.earnedWater = Math.max(0,Math.min(8,Number(day.earnedWater)||0));
+    });
+    ['tabs','glasses','tasks','water'].forEach(key => {
+      if (Object.prototype.hasOwnProperty.call(saved,key)) saved[key] = normalizeArray(saved[key]);
+    });
+    return saved;
+  }
   function loadAppState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      return saved && saved.account && saved.days ? saved : null;
+      return normalizeAppState(saved);
     } catch (_) { return null; }
   }
   function saveAppState() {
@@ -71,8 +90,13 @@
     while (day.earnedTasks.length < 12) day.earnedTasks.push(false);
     day.water = Math.max(0,Math.min(8,Number(day.water)||0));
     day.earnedWater = Math.max(0,Math.min(8,Number(day.earnedWater)||0));
+    day.completed = Boolean(day.completed);day.closed = Boolean(day.closed);
+    if(day.completedPercentage!==null&&day.completedPercentage!==undefined)day.completedPercentage=Math.max(0,Math.min(100,Number(day.completedPercentage)||0));
     return day;
   }
+  let midnightCloseTimer=null;
+  function closeExpiredDays(){if(!state||!state.days)return;const today=todayKey();let changed=false;Object.entries(state.days).forEach(([key,day])=>{if(key<today&&!day.completed&&!day.closed){day.closed=true;day.closedAt=Date.now();changed=true;}});if(changed)saveAppState();}
+  function scheduleDayClose(){if(midnightCloseTimer!==null)clearTimeout(midnightCloseTimer);if(!state)return;closeExpiredDays();const now=new Date(),next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,0,0,1);midnightCloseTimer=setTimeout(()=>{closeExpiredDays();scheduleDayClose();},Math.max(1000,next.getTime()-now.getTime()));}
   function showToast(message) {
     const region = $('.toast-region');
     if (!region) return;
@@ -98,7 +122,8 @@
     const allowed = ['home','tasks','progress','focus','profile'];
     if (!allowed.includes(pageName)) pageName = 'home';
     activePage = pageName;
-    $$('[data-page]').forEach(page => {
+    const completeButton=$('#complete-day-button');if(completeButton)completeButton.hidden=pageName!=='tasks';
+    document.querySelectorAll('[data-page]').forEach(page => {
       const active = page.dataset.page === pageName;
       page.classList.toggle('is-active',active); page.hidden = !active;
     });
@@ -182,7 +207,7 @@
   function updateTaskRows() {
     const day = getDay(), rows = $$('.task-row',$('#daily-task-list')||document);
     rows.forEach((row,index) => {
-      const done = Boolean(day.tasks[index]);
+      const done = Boolean(day.tasks[index]);const locked=Boolean(day.completed||day.closed);row.classList.toggle('is-locked',locked);row.setAttribute('aria-disabled',String(locked));
       row.classList.toggle('is-complete',done);
       row.setAttribute('role','button'); row.setAttribute('tabindex','0'); row.setAttribute('aria-pressed',String(done));
       const check = $('.task-check',row);
@@ -243,7 +268,8 @@
   function toggleTask(row) {
     const rows = $$('.task-row',$('#daily-task-list')||document), index = rows.indexOf(row);
     if (index < 0 || index >= 12) return;
-    const day = getDay(), wasDone = Boolean(day.tasks[index]);
+    const day = getDay();if(day.completed||day.closed){showToast('Today\'s tasks are locked.');return;}
+    const wasDone = Boolean(day.tasks[index]);
     day.tasks[index] = !wasDone;
     const justCompleted = !wasDone && day.tasks.every(Boolean);
     if (!wasDone) {
@@ -251,15 +277,15 @@
       speakCompletion();
     }
     updatePerfectDay();
-    const celebrateNow = justCompleted && state.lastCelebratedDay !== todayKey();
-    if (celebrateNow) state.lastCelebratedDay = todayKey();
+    const awardNow = justCompleted && state.lastCelebratedDay !== todayKey();
+    if (awardNow) state.lastCelebratedDay = todayKey();
     updateDashboard(); saveAppState();
-    if (celebrateNow) showDayComplete();
+    if (awardNow) playKeepOncePerDay('tasks');
   }
   function addWaterGlass(glass) {
     const glasses = $$('.water-glasses span'), index = glasses.indexOf(glass);
     if (index < 0) return;
-    const day = getDay();
+    const day = getDay();if(day.completed||day.closed){showToast('Today\'s tasks are locked.');return;}
     if (index < day.water) { day.water = index; }
     else if (index === day.water && day.water < 8) {
       day.water += 1;
@@ -305,7 +331,7 @@
         if (!existing || existing.account.name !== name || existing.account.password !== password) { showToast('Account details do not match.'); return; }
         state = existing;
       }
-      state.remember = remember; saveAppState(); initWeeklyReview();
+      state.remember = remember; saveAppState(); initWeeklyReview();closeExpiredDays();scheduleDayClose();
       if (overlay) setOverlay(overlay,false);
       updateDashboard(); showPage('home'); showToast('Welcome, '+name+'.');
     };
@@ -443,12 +469,7 @@
     }
     window.setTimeout(()=>{if(layer&&layer.isConnected)layer.remove();},1900);
   }
-  function showDayComplete(){
-    const screen=$('#day-complete-screen'),layer=$('#celebration-confetti');if(!screen||!layer)return;
-    $('#celebration-tasks').textContent='12/12';$('#celebration-score').textContent=calculateScore()+'/100';$('#celebration-streak').textContent=String(calculateStreak());layer.replaceChildren();
-    for(let i=0;i<64;i++){const p=document.createElement('i');p.className='celebration-confetti-piece';p.style.left=(Math.random()*100)+'%';p.style.setProperty('--fall',(75+Math.random()*45)+'vh');p.style.setProperty('--spin',(360+Math.random()*720)+'deg');p.style.animationDelay=(Math.random()*.9)+'s';p.style.background=['#ffcf70','#7de3c0','#91a4ff','#f28ac7','#fff'][i%5];layer.appendChild(p);}
-    screen.hidden=false;setOverlay(screen,true);screen.classList.remove('is-celebrating');void screen.offsetWidth;screen.classList.add('is-celebrating');let done=false,timer=null;const close=()=>{if(done)return;done=true;if(timer!==null)clearTimeout(timer);setOverlay(screen,false);screen.classList.remove('is-celebrating');};screen.addEventListener('click',close,{once:true});timer=window.setTimeout(close,4000);
-  }
+
   function initMaths(){
     const q=$('#math-question'),a=$('#math-answer'),feedback=$('#math-feedback'),check=$('#math-check');
     if(!q||!a||!feedback||!check)return;
@@ -469,10 +490,43 @@
     const close=$('#secret-close'),key='my-life-secret-pin-v1',profile=$('[data-nav="profile"]');
     if(!profile||!overlay||!panel||!gallery||!input||!submit)return;
     let opened=false,mode='create',clicks=0,firstTap=0,resetTimer=null;
+    const stopSecretVideos=()=>{
+      gallery.querySelectorAll('video[data-secret-video]').forEach(video=>{
+        try{video.pause();video.removeAttribute('src');video.load();}catch(_){}
+        video.controls=false;
+        const button=gallery.querySelector('[data-secret-play="'+video.dataset.secretVideo+'"]');
+        if(button){button.hidden=false;button.textContent='Play';}
+      });
+    };
+    const bindSecretVideos=()=>{
+      const videos=Array.from(gallery.querySelectorAll('video[data-secret-video]'));
+      videos.forEach(video=>{
+        if(video.dataset.bound==='1')return;
+        video.dataset.bound='1';
+        const id=video.dataset.secretVideo;
+        const button=gallery.querySelector('[data-secret-play="'+id+'"]');
+        if(!button)return;
+        video.preload='none';video.controls=false;video.autoplay=false;video.playsInline=true;
+        button.addEventListener('click',()=>{
+          videos.forEach(other=>{
+            if(other!==video){other.pause();other.controls=false;other.removeAttribute('src');other.load();
+              const otherButton=gallery.querySelector('[data-secret-play="'+other.dataset.secretVideo+'"]');
+              if(otherButton){otherButton.hidden=false;otherButton.textContent='Play';}
+            }
+          });
+          if(!video.getAttribute('src'))video.src=video.dataset.videoSrc;
+          video.preload='none';video.controls=true;button.hidden=true;video.load();
+          const attempt=video.play();
+          if(attempt&&attempt.catch)attempt.catch(()=>{button.hidden=false;button.textContent='Tap to play';});
+        });
+        video.addEventListener('ended',()=>{button.hidden=false;button.textContent='Play';});
+        video.addEventListener('error',()=>{button.hidden=false;button.textContent='Retry';feedback.textContent='This video is unavailable right now.';});
+      });
+    };
     const open=()=>{
       if(opened)return;opened=true;clicks=0;firstTap=0;clearTimeout(resetTimer);
       const hasPin=Boolean(localStorage.getItem(key));mode=hasPin?'verify':'create';
-      panel.hidden=false;gallery.hidden=true;input.value='';feedback.textContent='';
+      stopSecretVideos();panel.hidden=false;gallery.hidden=true;input.value='';feedback.textContent='';
       title.textContent=hasPin?'Enter PIN':'Create PIN';submit.textContent=hasPin?'Unlock':'Save PIN';
       setOverlay(overlay,true);input.focus();
     };
@@ -483,6 +537,7 @@
       if(clicks>=4){open();return;}
       clearTimeout(resetTimer);resetTimer=setTimeout(()=>{clicks=0;firstTap=0;},Math.max(0,2000-(now-firstTap)));
     });
+    bindSecretVideos();
     submit.addEventListener('click',()=>{
       const pin=input.value.trim();
       if(!/^\d{4,8}$/.test(pin)){feedback.textContent='Use 4–8 digits.';return;}
@@ -498,9 +553,10 @@
       else{feedback.textContent='Incorrect PIN.';input.value='';}
     });
     input.addEventListener('keydown',event=>{if(event.key==='Enter')submit.click();});
-    close?.addEventListener('click',()=>{opened=false;setOverlay(overlay,false);});
-    overlay.addEventListener('click',event=>{if(event.target===overlay){opened=false;setOverlay(overlay,false);}});
+    close?.addEventListener('click',()=>{stopSecretVideos();opened=false;setOverlay(overlay,false);});
+    overlay.addEventListener('click',event=>{if(event.target===overlay){stopSecretVideos();opened=false;setOverlay(overlay,false);}});
   }
+
   function initBoss(){
     const overlay=$('#boss-screen'),video=$('#boss-video'),source=video?$('source',video):null;
     const launch=$('#boss-launch'),skip=overlay?$('.overlay-skip',overlay):null,mute=overlay?$('.overlay-mute',overlay):null;
@@ -727,42 +783,55 @@
         if (isStandaloneApp()) { refreshInstallButton(); return; }
         const promptEvent = deferredInstallPrompt;
         if (!promptEvent) {
-          if (installStatus) installStatus.textContent = 'Not ready yet. Open Chrome ⋮ → Install app.';
+          if (installStatus) installStatus.textContent = 'To install: open browser menu ⋮ → Add to Home screen (or Install app), then confirm.';
           return;
         }
         deferredInstallPrompt = null;
         try {
-          promptEvent.prompt();
+          await promptEvent.prompt();
           const choice = await promptEvent.userChoice;
           if (choice && choice.outcome === 'accepted') {
+            if (installStatus) installStatus.textContent = 'Installation accepted. Finish the browser confirmation if shown.';
             installButton.hidden = true;
             installButton.style.display = 'none';
           } else {
+            if (installStatus) installStatus.textContent = 'Not installed. Use browser menu ⋮ → Add to Home screen.';
             refreshInstallButton();
           }
         } catch (_) {
           refreshInstallButton();
-          if (installStatus) installStatus.textContent = 'Install unavailable. Try Chrome ⋮ → Install app.';
+          if (installStatus) installStatus.textContent = 'Install prompt unavailable. Open browser menu ⋮ → Add to Home screen.';
         }
       });
     }
     refreshInstallButton();
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => showToast('Offline install setup could not start.'));
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      const appBase = new URL('./', location.href);
+      const workerUrl = new URL('sw.js', appBase);
+      navigator.serviceWorker.register(workerUrl.href, {
+        scope: appBase.pathname,
+        updateViaCache: 'none'
+      }).then(registration => {
+        if (registration.waiting) registration.waiting.postMessage({type:'SKIP_WAITING'});
+      }).catch(() => {
+        if (installStatus) installStatus.textContent = 'Offline setup unavailable. Use browser menu ⋮ → Add to Home screen.';
+      });
     }
   }
 
   function initVault(){
     const screen=$('#transformation-vault'),viewer=$('#vault-viewer'),gallery=$('#vault-gallery');
+    const keepScreen=$('#keep-working-screen'),keepVideo=$('#keep-working-video'),keepSkip=$('#keep-working-skip'),keepPlay=$('#keep-working-play');
     const input=$('#vault-photo-input'),add=$('#vault-add-photo'),back=$('#vault-back');
     const viewerBack=$('#vault-viewer-back'),viewerHold=$('#vault-viewer-hold');
     const viewerImage=$('#vault-viewer-image'),viewerMeta=$('#vault-viewer-meta');
-    const deleteButton=$('#vault-delete-photo'),compare=$('#vault-compare');
-    const compareGrid=$('#vault-compare-grid'),compareLabel=$('#vault-compare-label');
+    const deleteButton=$('#vault-delete-photo'),compare=$('#vault-compare-open');
+    const comparePanel=$('#vault-compare-panel'),compareClose=$('#vault-compare-close');
+    const compareDay1=$('#vault-compare-day1'),compareToday=$('#vault-compare-today');
     const dayPill=$('.day-chip'),bottomNav=$('.bottom-nav');
     if(!screen||!viewer||!gallery||!input||!add||!dayPill)return;
     const DB_NAME='my-life-transformation-vault-v1',STORE='photos';
-    let dbPromise=null,records=[],urls=[],activeRecord=null,returnPage='home';
+    let dbPromise=null,records=[],urls=[],activeRecord=null,uploadedThisVisit=false;
     let holdTimer=null,holdFrame=0,holdStart=0,holdPointer=null,holdComplete=false;
     let revealTimer=null,revealPointer=null;
     const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
@@ -793,32 +862,44 @@
     const dateLabel=value=>{const parts=String(value||'').split('-');return parts.length===3?parts[2]+'/'+parts[1]+'/'+parts[0]:value;};
     const makeCard=(record,extraClass='')=>{
       const card=document.createElement('article');card.className='vault-photo-card '+extraClass;
-      card.dataset.vaultDate=record.date;card.tabIndex=0;card.setAttribute('role','button');
-      const image=document.createElement('img');image.src=makeUrl(record.blob);image.alt='Blurred workout photo from Day '+record.day;image.draggable=false;
+      card.dataset.vaultDate=record.date;card.tabIndex=0;
+      const image=document.createElement('img');image.src=makeUrl(record.blob);image.alt='Private workout photo from Day '+record.day;image.draggable=false;
+      const actions=document.createElement('div');actions.className='vault-photo-actions';
+      const eye=document.createElement('button');eye.type='button';eye.className='vault-photo-action vault-eye';eye.setAttribute('aria-label','Hold to reveal photo');eye.textContent='◎';
+      const trash=document.createElement('button');trash.type='button';trash.className='vault-photo-action vault-trash';trash.setAttribute('aria-label','Delete photo');trash.textContent='♜';
+      actions.append(eye,trash);
       const label=document.createElement('div');label.className='vault-photo-label';
-      const strong=document.createElement('strong');strong.textContent='DAY '+String(record.day).padStart(2,'0');
+      const strong=document.createElement('strong');strong.textContent='Day '+String(record.day).padStart(2,'0');
       const small=document.createElement('small');small.textContent=dateLabel(record.date);
-      label.append(strong,small);card.append(image,label);return card;
+      label.append(strong,small);card.append(image,actions,label);return card;
     };
     const render=()=>{
       revokeUrls();gallery.replaceChildren();
       if(!records.length){const empty=document.createElement('p');empty.className='vault-empty';empty.textContent='No photos yet. Add your first workout photo.';gallery.append(empty);}
       else records.slice().reverse().forEach(record=>gallery.append(makeCard(record)));
       if(add)add.textContent=records.some(record=>record.date===today())?'▣  Replace Today Photo':'▣  Add Today Photo';
-      if(compare&&compareGrid){
-        const show=records.length>=2;compare.hidden=!show;compareGrid.replaceChildren();
-        if(show){const first=records[0],latest=records[records.length-1];compareGrid.append(makeCard(first,'vault-compare-photo'),makeCard(latest,'vault-compare-photo'));if(compareLabel)compareLabel.textContent='FIRST vs LATEST';}
+      const first=records.find(record=>Number(record.day)===1),latest=records.find(record=>record.date===today());
+      const canCompare=Boolean(first&&latest&&Number(latest.day)>=2);
+      if(compare)compare.hidden=!canCompare;
+      if(canCompare){
+        if(compareDay1)compareDay1.src=makeUrl(first.blob);
+        if(compareToday)compareToday.src=makeUrl(latest.blob);
+      }else{
+        if(compareDay1)compareDay1.removeAttribute('src');
+        if(compareToday)compareToday.removeAttribute('src');
+        if(comparePanel)comparePanel.hidden=true;
       }
     };
     const setReveal=(node,on)=>{if(node)node.classList.toggle('is-revealed',!!on);};
     const openViewer=record=>{
-      activeRecord=record;viewerImage.src=makeUrl(record.blob);viewerMeta.textContent='DAY '+String(record.day).padStart(2,'0')+' · '+dateLabel(record.date);
-      viewer.hidden=false;setReveal(viewerHold,false);deleteButton.disabled=false;
+      activeRecord=record;viewerImage.src=makeUrl(record.blob);viewerImage.style.filter='none';viewerImage.style.transform='none';
+      viewerMeta.textContent='DAY '+String(record.day).padStart(2,'0')+' · '+dateLabel(record.date);
+      viewer.hidden=false;viewer.classList.add('is-clear-view');viewerHold.classList.add('is-revealed');setReveal(viewerHold,true);deleteButton.disabled=false;
     };
-    const closeViewer=()=>{viewer.hidden=true;activeRecord=null;setReveal(viewerHold,false);if(viewerImage) viewerImage.removeAttribute('src');};
+    const closeViewer=()=>{viewer.hidden=true;viewer.classList.remove('is-clear-view');activeRecord=null;setReveal(viewerHold,false);viewerHold.classList.remove('is-revealed');if(viewerImage){viewerImage.style.removeProperty('filter');viewerImage.style.removeProperty('transform');viewerImage.removeAttribute('src');}};
     const openVault=async()=>{
       if(!state){showToast('Please sign in to open your Vault.');return;}
-      returnPage=activePage||'home';
+      uploadedThisVisit=false;
       try{
         await openDB();records=await readAll();
         $('#vault-current-day').textContent=String(dayNumber()).padStart(2,'0');
@@ -827,11 +908,30 @@
         document.body.classList.add('vault-open');
       }catch(error){showToast(error&&error.message?error.message:'Could not open private photo storage.');}
     };
+    const markKeepPlayed=()=>{
+      try{localStorage.setItem('mls-keep-working-played-date-v1',today());localStorage.removeItem('mls-vault-upload-date-v1');}catch(_){}
+    };
+    const finishKeep=()=>{
+      markKeepPlayed();keepVideo.pause();keepVideo.removeAttribute('src');keepVideo.load();
+      setOverlay(keepScreen,false);keepPlay.hidden=true;showPage('home');
+    };
+    const playKeep=()=>{
+      keepScreen.hidden=false;setOverlay(keepScreen,true);
+      keepVideo.pause();keepVideo.preload='none';keepVideo.src='keep-working-discipline.mp4';keepPlay.hidden=true;keepVideo.load();
+      keepVideo.addEventListener('playing',markKeepPlayed,{once:true});
+      const attempt=keepVideo.play();if(attempt&&attempt.catch)attempt.catch(()=>{keepPlay.hidden=false;});
+    };
+    keepVideo.addEventListener('ended',finishKeep);keepVideo.addEventListener('error',()=>{keepPlay.hidden=false;});
+    keepSkip.addEventListener('click',finishKeep);
+    keepPlay.addEventListener('click',()=>{keepPlay.hidden=true;const attempt=keepVideo.play();if(attempt&&attempt.catch)attempt.catch(()=>{keepPlay.hidden=false;});});
     const closeVault=()=>{
-      closeViewer();screen.hidden=true;screen.classList.remove('is-open');
-      document.body.classList.remove('vault-open');
-      if(bottomNav)bottomNav.style.display='';
-      revokeUrls();records=[];showPage(returnPage);
+      let shouldPlay=uploadedThisVisit;try{
+        const day=today(),pending=localStorage.getItem('mls-vault-upload-date-v1'),played=localStorage.getItem('mls-keep-working-played-date-v1');
+        shouldPlay=(pending===day||uploadedThisVisit)&&played!==day;
+      }catch(_){}
+      uploadedThisVisit=false;closeViewer();screen.hidden=true;screen.classList.remove('is-open');document.body.classList.remove('vault-open');
+      if(bottomNav)bottomNav.style.display='';if(comparePanel)comparePanel.hidden=true;revokeUrls();records=[];
+      if(shouldPlay)playKeep();else showPage('home');
     };
     const compressPhoto=async file=>{
       if(!file||!file.type||!file.type.startsWith('image/'))throw new Error('Choose an image file.');
@@ -908,33 +1008,56 @@
         const blob=await compressPhoto(file),date=today();
         const record={date,day:dayNumber(),blob,mime:'image/jpeg',updatedAt:Date.now()};
         await transact('readwrite',store=>store.put(record));
-        records=await readAll();render();showToast('Today photo saved privately on this device.');
+        records=await readAll();render();uploadedThisVisit=true;try{localStorage.setItem('mls-vault-upload-date-v1',date);}catch(_){}showToast('Today photo saved privately on this device.');
       }catch(error){showToast(error&&error.message?error.message:'Could not save this photo.');}
       finally{input.value='';}
     });
+    const deletePhoto=async date=>{
+      if(!window.confirm('Delete this workout photo permanently?'))return;
+      try{await transact('readwrite',store=>store.delete(date));records=await readAll();render();showToast('Photo deleted.');}
+      catch(error){showToast(error&&error.message?error.message:'Could not delete this photo.');}
+    };
     const onCardClick=event=>{
+      const control=event.target.closest('button');if(control)return;
       const card=event.target.closest('[data-vault-date]');if(!card)return;
-      if(card.dataset.holdTriggered==='1'){card.dataset.holdTriggered='0';return;}
       const record=records.find(item=>item.date===card.dataset.vaultDate);if(record)openViewer(record);
     };
     const bindCardHolds=root=>{
       root.querySelectorAll('[data-vault-date]').forEach(card=>{
         if(card.dataset.vaultHoldBound==='1')return;card.dataset.vaultHoldBound='1';
-        let timer=null,held=false;
+        let timer=null,held=false,activeNode=null;
+        const start=(event,node,delay)=>{
+          if(event.button!==undefined&&event.button!==0)return;
+          event.preventDefault();event.stopPropagation();held=false;activeNode=node;
+          clearTimeout(timer);
+          timer=setTimeout(()=>{held=true;setReveal(card,true);},delay);
+        };
+        const end=event=>{
+          if(event){event.preventDefault();event.stopPropagation();}
+          clearTimeout(timer);timer=null;if(held)setReveal(card,false);held=false;activeNode=null;
+        };
         card.addEventListener('pointerdown',event=>{
-          if(event.button!==undefined&&event.button!==0)return;held=false;
-          timer=setTimeout(()=>{held=true;card.dataset.holdTriggered='1';setReveal(card,true);},420);
+          if(event.target.closest('button'))return;
+          start(event,card,160);
         });
-        const end=()=>{if(timer)clearTimeout(timer);timer=null;if(held)setReveal(card,false);};
+        card.querySelector('.vault-eye')?.addEventListener('pointerdown',event=>start(event,card,100));
+        card.querySelector('.vault-eye')?.addEventListener('pointerup',end);
+        card.querySelector('.vault-eye')?.addEventListener('pointercancel',end);
+        card.querySelector('.vault-eye')?.addEventListener('pointerleave',end);
+        card.querySelector('.vault-trash')?.addEventListener('click',event=>{
+          event.preventDefault();event.stopPropagation();deletePhoto(card.dataset.vaultDate);
+        });
         card.addEventListener('pointerup',end);card.addEventListener('pointercancel',end);card.addEventListener('pointerleave',end);
         card.addEventListener('contextmenu',event=>event.preventDefault());
       });
     };
     gallery.addEventListener('click',onCardClick);
-    if(compareGrid)compareGrid.addEventListener('click',onCardClick);
-    const observer=new MutationObserver(()=>{bindCardHolds(gallery);if(compareGrid)bindCardHolds(compareGrid);});
-    observer.observe(gallery,{childList:true});if(compareGrid)observer.observe(compareGrid,{childList:true});
+    const observer=new MutationObserver(()=>bindCardHolds(gallery));
+    observer.observe(gallery,{childList:true});
     revealBind(viewerHold,viewerImage);
+    compare?.addEventListener('click',()=>{if(!compare.hidden&&comparePanel)comparePanel.hidden=false;});
+    compareClose?.addEventListener('click',()=>{if(comparePanel)comparePanel.hidden=true;});
+    comparePanel?.addEventListener('click',event=>{if(event.target===comparePanel)comparePanel.hidden=true;});
     viewerBack.addEventListener('click',closeViewer);
     deleteButton.addEventListener('click',async()=>{
       if(!activeRecord)return;
@@ -944,8 +1067,60 @@
       catch(error){showToast(error&&error.message?error.message:'Could not delete this photo.');}
     });
     back.addEventListener('click',closeVault);
-    $('#vault-profile-button')?.addEventListener('click',openVault);
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!viewer.hidden)closeViewer();else if(!screen.hidden)closeVault();}});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(comparePanel&&!comparePanel.hidden)comparePanel.hidden=true;else if(!viewer.hidden)closeViewer();else if(!screen.hidden)closeVault();}});
+  }
+  function playDayVideo(file,returnPage,onPlaying){
+    const screen=$('#day-video-screen'),video=$('#day-complete-video'),skip=$('#day-video-skip'),play=$('#day-video-play');
+    if(!screen||!video||!skip||!play){showPage(returnPage||'tasks');return;}
+    let finished=false;
+    const finish=()=>{
+      if(finished)return;finished=true;video.pause();video.removeAttribute('src');video.load();
+      setOverlay(screen,false);screen.hidden=true;play.hidden=true;showPage(returnPage||'tasks');
+    };
+    skip.onclick=finish;video.onended=finish;video.onerror=()=>{play.hidden=false;};
+    if(onPlaying)video.addEventListener('playing',onPlaying,{once:true});
+    play.onclick=()=>{play.hidden=true;const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});};
+    document.addEventListener('keydown',function escapeVideo(event){if(event.key==='Escape'&&!screen.hidden){document.removeEventListener('keydown',escapeVideo);finish();}});
+    video.pause();video.preload='none';video.src=file;screen.hidden=false;setOverlay(screen,true);play.hidden=true;video.load();
+    const attempt=video.play();if(attempt&&attempt.catch)attempt.catch(()=>{play.hidden=false;});
+  }
+  function playKeepOncePerDay(returnPage){
+    const key='mls-keep-working-played-date-v1',today=todayKey();
+    try{
+      if(localStorage.getItem(key)===today){showPage(returnPage||'tasks');return;}
+      // Mark before playback so Skip, an ended video, or a quick re-tick cannot replay it today.
+      localStorage.setItem(key,today);
+      localStorage.removeItem('mls-vault-upload-date-v1');
+    }catch(_){}
+    playDayVideo('keep-working-discipline.mp4',returnPage);
+  }
+  function initCompleteDay(){
+    const trigger=$('#complete-day-button'),modal=$('#complete-day-confirm'),pct=$('#complete-day-percentage'),cancel=$('#complete-day-cancel'),accept=$('#complete-day-accept');
+    if(!trigger||!modal||!pct||!cancel||!accept)return;
+    const close=()=>{setOverlay(modal,false);modal.hidden=true;};
+    const refreshGate=()=>{
+      const locked=new Date().getHours()<18;
+      trigger.disabled=locked;
+      trigger.textContent=locked?'Complete Day opens after 6 PM':'Complete Day';
+      trigger.setAttribute('aria-label',trigger.textContent);
+    };
+    refreshGate();window.setInterval(refreshGate,15000);
+    trigger.addEventListener('click',()=>{
+      refreshGate();
+      const day=getDay();
+      if(new Date().getHours()<18)return;
+      if(day.completed||day.closed){showToast('Today is already closed.');return;}
+      pct.textContent='Today completion: '+calculateScore()+'%';modal.hidden=false;setOverlay(modal,true);
+    });
+    cancel.addEventListener('click',close);
+    accept.addEventListener('click',()=>{
+      const day=getDay();if(day.completed||day.closed){close();return;}
+      const score=calculateScore();day.completed=true;day.completedPercentage=score;day.completedAt=Date.now();
+      saveAppState();updateDashboard();close();
+      if(score<50)playDayVideo('devil-dialogue.mp4','tasks');
+      else if(score===100)playKeepOncePerDay('tasks');
+      else playDayVideo('award-chief-guest.mp4','tasks');
+    });
   }
   function initLogout(){
     const button=$('#logout-button');
@@ -964,6 +1139,7 @@
     safeInit('poster',initPoster);
     safeInit('navigation',initNavigation);
     safeInit('tasks',initTasks);
+    safeInit('complete-day',initCompleteDay);
     safeInit('calendar',initCalendar);
     safeInit('auth',initAuth);
     safeInit('backup-restore',initBackupRestore);

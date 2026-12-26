@@ -1,4 +1,4 @@
-const CACHE_NAME="v27-keepworking-fix";
+const CACHE_NAME="v28-secret-bottom-tap";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

@@ -280,7 +280,7 @@
     const awardNow = justCompleted && state.lastCelebratedDay !== todayKey();
     if (awardNow) state.lastCelebratedDay = todayKey();
     updateDashboard(); saveAppState();
-    if (awardNow) playAwardOncePerDay('tasks');
+    if (awardNow) playKeepOncePerDay('tasks');
   }
   function addWaterGlass(glass) {
     const glasses = $$('.water-glasses span'), index = glasses.indexOf(glass);
@@ -1063,8 +1063,13 @@
   }
   function playKeepOncePerDay(returnPage){
     const key='mls-keep-working-played-date-v1',today=todayKey();
-    try{if(localStorage.getItem(key)===today){showPage(returnPage||'tasks');return;}}catch(_){}
-    playDayVideo('keep-working-discipline.mp4',returnPage,()=>{try{localStorage.setItem(key,today);localStorage.removeItem('mls-vault-upload-date-v1');}catch(_){}});
+    try{
+      if(localStorage.getItem(key)===today){showPage(returnPage||'tasks');return;}
+      // Mark before playback so Skip, an ended video, or a quick re-tick cannot replay it today.
+      localStorage.setItem(key,today);
+      localStorage.removeItem('mls-vault-upload-date-v1');
+    }catch(_){}
+    playDayVideo('keep-working-discipline.mp4',returnPage);
   }
   function initCompleteDay(){
     const trigger=$('#complete-day-button'),modal=$('#complete-day-confirm'),pct=$('#complete-day-percentage'),cancel=$('#complete-day-cancel'),accept=$('#complete-day-accept');

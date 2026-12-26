@@ -315,3 +315,29 @@ img,video,canvas{max-width:100%}
 .vault-compare-stack figcaption{flex:0 0 auto;color:#ff7777;font:800 11px Manrope,sans-serif;letter-spacing:.16em}
 .vault-compare-stack img{display:block;width:100%;height:calc((100dvh - 155px)/2);max-height:46vh;object-fit:contain;filter:none!important;border-radius:8px}
 @media(max-width:520px){.secret-overlay{padding-left:10px!important;padding-right:10px!important}.secret-card.secret-page-card{padding:16px!important}.vault-compare-panel{padding-left:8px;padding-right:8px}.vault-compare-stack{gap:8px}.vault-compare-stack img{height:calc((100dvh - 145px)/2)}}
+
+
+/* v32 SECURITY: hidden PIN-locked content must never be painted or scrollable */
+#secret-screen [hidden],
+#secret-screen .secret-pin-panel[hidden],
+#secret-screen .secret-gallery[hidden],
+#secret-screen .secret-gallery-grid[hidden],
+#secret-screen .secret-video-list[hidden]{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+#secret-screen:has(.secret-pin-panel:not([hidden])) .secret-gallery,
+#secret-screen:has(.secret-pin-panel:not([hidden])) .secret-gallery *{
+  display:none!important;
+  visibility:hidden!important;
+}
+#secret-screen:has(.secret-pin-panel:not([hidden])){
+  overflow:hidden!important;
+  touch-action:none;
+}
+#secret-screen .secret-gallery:not([hidden]){
+  display:block!important;
+  visibility:visible!important;
+  pointer-events:auto;
+}

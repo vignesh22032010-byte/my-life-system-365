@@ -783,7 +783,7 @@
         if (isStandaloneApp()) { refreshInstallButton(); return; }
         const promptEvent = deferredInstallPrompt;
         if (!promptEvent) {
-          if (installStatus) installStatus.textContent = 'Not ready yet. Open Chrome ⋮ → Install app.';
+          if (installStatus) installStatus.textContent = 'No install prompt: Chrome ⋮ → Add to Home screen / Install app.';
           return;
         }
         deferredInstallPrompt = null;
@@ -798,7 +798,7 @@
           }
         } catch (_) {
           refreshInstallButton();
-          if (installStatus) installStatus.textContent = 'Install unavailable. Try Chrome ⋮ → Install app.';
+          if (installStatus) installStatus.textContent = 'Install unavailable here. Use browser menu ⋮ → Add to Home screen.';
         }
       });
     }
@@ -814,8 +814,9 @@
     const input=$('#vault-photo-input'),add=$('#vault-add-photo'),back=$('#vault-back');
     const viewerBack=$('#vault-viewer-back'),viewerHold=$('#vault-viewer-hold');
     const viewerImage=$('#vault-viewer-image'),viewerMeta=$('#vault-viewer-meta');
-    const deleteButton=$('#vault-delete-photo'),compare=$('#vault-compare');
-    const compareGrid=$('#vault-compare-grid'),compareLabel=$('#vault-compare-label');
+    const deleteButton=$('#vault-delete-photo'),compare=$('#vault-compare-open');
+    const comparePanel=$('#vault-compare-panel'),compareClose=$('#vault-compare-close');
+    const compareDay1=$('#vault-compare-day1'),compareToday=$('#vault-compare-today');
     const dayPill=$('.day-chip'),bottomNav=$('.bottom-nav');
     if(!screen||!viewer||!gallery||!input||!add||!dayPill)return;
     const DB_NAME='my-life-transformation-vault-v1',STORE='photos';
@@ -866,16 +867,24 @@
       if(!records.length){const empty=document.createElement('p');empty.className='vault-empty';empty.textContent='No photos yet. Add your first workout photo.';gallery.append(empty);}
       else records.slice().reverse().forEach(record=>gallery.append(makeCard(record)));
       if(add)add.textContent=records.some(record=>record.date===today())?'▣  Replace Today Photo':'▣  Add Today Photo';
-      if(compare&&compareGrid){
-        const first=records.find(record=>Number(record.day)===1),latest=records.find(record=>record.date===today());const show=Boolean(first&&latest);compare.hidden=!show;compareGrid.replaceChildren();if(show){compareGrid.append(makeCard(first,'vault-compare-photo'),makeCard(latest,'vault-compare-photo'));if(compareLabel)compareLabel.textContent='DAY 01 vs TODAY';}
+      const first=records.find(record=>Number(record.day)===1),latest=records.find(record=>record.date===today());
+      const canCompare=Boolean(first&&latest&&Number(latest.day)>=2);
+      if(compare)compare.hidden=!canCompare;
+      if(canCompare){
+        if(compareDay1)compareDay1.src=makeUrl(first.blob);
+        if(compareToday)compareToday.src=makeUrl(latest.blob);
+      }else{
+        if(compareDay1)compareDay1.removeAttribute('src');
+        if(compareToday)compareToday.removeAttribute('src');
+        if(comparePanel)comparePanel.hidden=true;
       }
     };
     const setReveal=(node,on)=>{if(node)node.classList.toggle('is-revealed',!!on);};
     const openViewer=record=>{
       activeRecord=record;viewerImage.src=makeUrl(record.blob);viewerMeta.textContent='DAY '+String(record.day).padStart(2,'0')+' · '+dateLabel(record.date);
-      viewer.hidden=false;setReveal(viewerHold,false);deleteButton.disabled=false;
+      viewer.hidden=false;viewer.classList.add('is-clear-view');setReveal(viewerHold,false);deleteButton.disabled=false;
     };
-    const closeViewer=()=>{viewer.hidden=true;activeRecord=null;setReveal(viewerHold,false);if(viewerImage) viewerImage.removeAttribute('src');};
+    const closeViewer=()=>{viewer.hidden=true;viewer.classList.remove('is-clear-view');activeRecord=null;setReveal(viewerHold,false);if(viewerImage) viewerImage.removeAttribute('src');};
     const openVault=async()=>{
       if(!state){showToast('Please sign in to open your Vault.');return;}
       uploadedThisVisit=false;
@@ -909,7 +918,7 @@
         shouldPlay=(pending===day||uploadedThisVisit)&&played!==day;
       }catch(_){}
       uploadedThisVisit=false;closeViewer();screen.hidden=true;screen.classList.remove('is-open');document.body.classList.remove('vault-open');
-      if(bottomNav)bottomNav.style.display='';revokeUrls();records=[];
+      if(bottomNav)bottomNav.style.display='';if(comparePanel)comparePanel.hidden=true;revokeUrls();records=[];
       if(shouldPlay)playKeep();else showPage('home');
     };
     const compressPhoto=async file=>{
@@ -1031,10 +1040,12 @@
       });
     };
     gallery.addEventListener('click',onCardClick);
-    if(compareGrid)compareGrid.addEventListener('click',onCardClick);
-    const observer=new MutationObserver(()=>{bindCardHolds(gallery);if(compareGrid)bindCardHolds(compareGrid);});
-    observer.observe(gallery,{childList:true});if(compareGrid)observer.observe(compareGrid,{childList:true});
+    const observer=new MutationObserver(()=>bindCardHolds(gallery));
+    observer.observe(gallery,{childList:true});
     revealBind(viewerHold,viewerImage);
+    compare?.addEventListener('click',()=>{if(!compare.hidden&&comparePanel)comparePanel.hidden=false;});
+    compareClose?.addEventListener('click',()=>{if(comparePanel)comparePanel.hidden=true;});
+    comparePanel?.addEventListener('click',event=>{if(event.target===comparePanel)comparePanel.hidden=true;});
     viewerBack.addEventListener('click',closeViewer);
     deleteButton.addEventListener('click',async()=>{
       if(!activeRecord)return;
@@ -1044,7 +1055,7 @@
       catch(error){showToast(error&&error.message?error.message:'Could not delete this photo.');}
     });
     back.addEventListener('click',closeVault);
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!viewer.hidden)closeViewer();else if(!screen.hidden)closeVault();}});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(comparePanel&&!comparePanel.hidden)comparePanel.hidden=true;else if(!viewer.hidden)closeViewer();else if(!screen.hidden)closeVault();}});
   }
   function playDayVideo(file,returnPage,onPlaying){
     const screen=$('#day-video-screen'),video=$('#day-complete-video'),skip=$('#day-video-skip'),play=$('#day-video-play');

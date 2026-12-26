@@ -487,7 +487,7 @@
   function initSecret(){
     const overlay=$('#secret-screen'),panel=$('#secret-pin-panel'),gallery=$('#secret-gallery');
     const input=$('#secret-pin-input'),submit=$('#secret-pin-submit'),title=$('#secret-pin-title'),feedback=$('#secret-pin-feedback');
-    const close=$('#secret-close'),key='my-life-secret-pin-v1',profile=$('.avatar-mark');
+    const close=$('#secret-close'),key='my-life-secret-pin-v1',profile=$('[data-nav="profile"]');
     if(!profile||!overlay||!panel||!gallery||!input||!submit)return;
     let opened=false,mode='create',clicks=0,firstTap=0,resetTimer=null;
     const stopSecretVideos=()=>{

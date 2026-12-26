@@ -848,21 +848,27 @@
         document.body.classList.add('vault-open');
       }catch(error){showToast(error&&error.message?error.message:'Could not open private photo storage.');}
     };
-    const finishKeep=()=>{keepVideo.pause();keepVideo.removeAttribute('src');keepVideo.load();setOverlay(keepScreen,false);keepPlay.hidden=true;showPage('home');};
+    const markKeepPlayed=()=>{
+      try{localStorage.setItem('mls-keep-working-played-date-v1',today());localStorage.removeItem('mls-vault-upload-date-v1');}catch(_){}
+    };
+    const finishKeep=()=>{
+      markKeepPlayed();keepVideo.pause();keepVideo.removeAttribute('src');keepVideo.load();
+      setOverlay(keepScreen,false);keepPlay.hidden=true;showPage('home');
+    };
     const playKeep=()=>{
       keepScreen.hidden=false;setOverlay(keepScreen,true);
       keepVideo.pause();keepVideo.preload='none';keepVideo.src='keep-working-discipline.mp4';keepPlay.hidden=true;keepVideo.load();
+      keepVideo.addEventListener('playing',markKeepPlayed,{once:true});
       const attempt=keepVideo.play();if(attempt&&attempt.catch)attempt.catch(()=>{keepPlay.hidden=false;});
     };
     keepVideo.addEventListener('ended',finishKeep);keepVideo.addEventListener('error',()=>{keepPlay.hidden=false;});
     keepSkip.addEventListener('click',finishKeep);
     keepPlay.addEventListener('click',()=>{keepPlay.hidden=true;const attempt=keepVideo.play();if(attempt&&attempt.catch)attempt.catch(()=>{keepPlay.hidden=false;});});
     const closeVault=()=>{
-      let shouldPlay=false;try{
+      let shouldPlay=uploadedThisVisit;try{
         const day=today(),pending=localStorage.getItem('mls-vault-upload-date-v1'),played=localStorage.getItem('mls-keep-working-played-date-v1');
-        shouldPlay=pending===day&&played!==day;
-        if(shouldPlay){localStorage.setItem('mls-keep-working-played-date-v1',day);localStorage.removeItem('mls-vault-upload-date-v1');}
-      }catch(_){shouldPlay=uploadedThisVisit;}
+        shouldPlay=(pending===day||uploadedThisVisit)&&played!==day;
+      }catch(_){}
       uploadedThisVisit=false;closeViewer();screen.hidden=true;screen.classList.remove('is-open');document.body.classList.remove('vault-open');
       if(bottomNav)bottomNav.style.display='';revokeUrls();records=[];
       if(shouldPlay)playKeep();else showPage('home');

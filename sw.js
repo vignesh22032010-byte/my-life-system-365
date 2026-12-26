@@ -1,4 +1,4 @@
-const CACHE_NAME="v29-secret-main-copy";
+const CACHE_NAME="v30-final-all-fix";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

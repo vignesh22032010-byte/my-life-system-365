@@ -21,10 +21,10 @@
     const installed = isStandaloneApp();
     installButton.hidden = installed;
     installButton.style.display = installed ? 'none' : '';
-    if (installStatus && !installed) {
-      installStatus.textContent = deferredInstallPrompt
-        ? 'Ready to install on this device.'
-        : 'Install prompt not ready. Use Chrome ⋮ → Install app.';
+    if (installStatus && !installed && deferredInstallPrompt) {
+      installStatus.textContent = 'Ready to install on this device.';
+    } else if (installStatus && installed) {
+      installStatus.textContent = 'Already installed.';
     }
   }
   window.addEventListener('beforeinstallprompt', event => {
@@ -783,28 +783,39 @@
         if (isStandaloneApp()) { refreshInstallButton(); return; }
         const promptEvent = deferredInstallPrompt;
         if (!promptEvent) {
-          if (installStatus) installStatus.textContent = 'No install prompt: Chrome ⋮ → Add to Home screen / Install app.';
+          if (installStatus) installStatus.textContent = 'To install: open browser menu ⋮ → Add to Home screen (or Install app), then confirm.';
           return;
         }
         deferredInstallPrompt = null;
         try {
-          promptEvent.prompt();
+          await promptEvent.prompt();
           const choice = await promptEvent.userChoice;
           if (choice && choice.outcome === 'accepted') {
+            if (installStatus) installStatus.textContent = 'Installation accepted. Finish the browser confirmation if shown.';
             installButton.hidden = true;
             installButton.style.display = 'none';
           } else {
+            if (installStatus) installStatus.textContent = 'Not installed. Use browser menu ⋮ → Add to Home screen.';
             refreshInstallButton();
           }
         } catch (_) {
           refreshInstallButton();
-          if (installStatus) installStatus.textContent = 'Install unavailable here. Use browser menu ⋮ → Add to Home screen.';
+          if (installStatus) installStatus.textContent = 'Install prompt unavailable. Open browser menu ⋮ → Add to Home screen.';
         }
       });
     }
     refreshInstallButton();
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => showToast('Offline install setup could not start.'));
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+      const appBase = new URL('./', location.href);
+      const workerUrl = new URL('sw.js', appBase);
+      navigator.serviceWorker.register(workerUrl.href, {
+        scope: appBase.pathname,
+        updateViaCache: 'none'
+      }).then(registration => {
+        if (registration.waiting) registration.waiting.postMessage({type:'SKIP_WAITING'});
+      }).catch(() => {
+        if (installStatus) installStatus.textContent = 'Offline setup unavailable. Use browser menu ⋮ → Add to Home screen.';
+      });
     }
   }
 
@@ -881,10 +892,11 @@
     };
     const setReveal=(node,on)=>{if(node)node.classList.toggle('is-revealed',!!on);};
     const openViewer=record=>{
-      activeRecord=record;viewerImage.src=makeUrl(record.blob);viewerMeta.textContent='DAY '+String(record.day).padStart(2,'0')+' · '+dateLabel(record.date);
-      viewer.hidden=false;viewer.classList.add('is-clear-view');setReveal(viewerHold,false);deleteButton.disabled=false;
+      activeRecord=record;viewerImage.src=makeUrl(record.blob);viewerImage.style.filter='none';viewerImage.style.transform='none';
+      viewerMeta.textContent='DAY '+String(record.day).padStart(2,'0')+' · '+dateLabel(record.date);
+      viewer.hidden=false;viewer.classList.add('is-clear-view');viewerHold.classList.add('is-revealed');setReveal(viewerHold,true);deleteButton.disabled=false;
     };
-    const closeViewer=()=>{viewer.hidden=true;viewer.classList.remove('is-clear-view');activeRecord=null;setReveal(viewerHold,false);if(viewerImage) viewerImage.removeAttribute('src');};
+    const closeViewer=()=>{viewer.hidden=true;viewer.classList.remove('is-clear-view');activeRecord=null;setReveal(viewerHold,false);viewerHold.classList.remove('is-revealed');if(viewerImage){viewerImage.style.removeProperty('filter');viewerImage.style.removeProperty('transform');viewerImage.removeAttribute('src');}};
     const openVault=async()=>{
       if(!state){showToast('Please sign in to open your Vault.');return;}
       uploadedThisVisit=false;

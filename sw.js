@@ -1,4 +1,4 @@
-const CACHE_NAME="v30-final-all-fix";
+const CACHE_NAME="v31-install-tapclear";
 const APP_SHELL=[
   "./index.html",
   "./v2.html",

@@ -123,7 +123,7 @@
     if (!allowed.includes(pageName)) pageName = 'home';
     activePage = pageName;
     const completeButton=$('#complete-day-button');if(completeButton)completeButton.hidden=pageName!=='tasks';
-    $('[data-page]').forEach(page => {
+    document.querySelectorAll('[data-page]').forEach(page => {
       const active = page.dataset.page === pageName;
       page.classList.toggle('is-active',active); page.hidden = !active;
     });
